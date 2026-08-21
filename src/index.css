@@ -939,7 +939,8 @@ td {
 
 .note {
   color: var(--muted);
-  max-width: 220px;
+  max-width: 240px;
+  overflow-wrap: anywhere;
 }
 
 .amount {

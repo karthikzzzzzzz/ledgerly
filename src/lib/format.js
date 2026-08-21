@@ -16,6 +16,7 @@ export {
   shiftCycle,
   inCycle,
   cycleLabel,
+  categoryLabel,
   rewardWindow,
   statementRows,
   todayISO,

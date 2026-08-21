@@ -35,6 +35,7 @@ export function Ledger({ rows, onDelete }) {
               <th>Date</th>
               <th>Card</th>
               <th>Category</th>
+              <th>Note</th>
               <th>Cashback</th>
               <th>Total Amount</th>
               <th />
@@ -43,7 +44,7 @@ export function Ledger({ rows, onDelete }) {
           <tbody>
             {expenses.length === 0 ? (
               <tr>
-                <td colSpan={6} className="empty-row">
+                <td colSpan={7} className="empty-row">
                   No transactions in this statement cycle.
                 </td>
               </tr>
@@ -55,6 +56,7 @@ export function Ledger({ rows, onDelete }) {
                   <td data-label="Category">
                     <span className="cat-chip">{row.sheetLabel || row.category}</span>
                   </td>
+                  <td className="note" data-label="Note">{row.note || '—'}</td>
                   <td className="amount cashback" data-label="Cashback">{inr(claimFor(rows, row))}</td>
                   <td className="amount" data-label="Total Amount">{inr(row.amount)}</td>
                   <td data-label="">

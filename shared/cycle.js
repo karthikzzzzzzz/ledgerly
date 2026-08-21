@@ -116,13 +116,20 @@ export function cyclesForCard(card, transactions = []) {
   return cycles.sort((a, b) => (a.start < b.start ? 1 : -1))
 }
 
+export function categoryLabel(expense) {
+  const category = String(expense?.sheetLabel || expense?.category || '').trim()
+  const note = String(expense?.note || '').trim()
+  if (!note) return category
+  return `${category} · ${note}`
+}
+
 export function statementRows(card, cycle, transactions = []) {
   const expenses = transactions.filter(
     (row) => row.type === 'expense' && row.cardId === card.id && inCycle(row.date, cycle.start, cycle.end),
   )
   const groups = new Map()
   for (const expense of expenses) {
-    const key = expense.sheetLabel || expense.category
+    const key = categoryLabel(expense)
     const current = groups.get(key) || { category: key, amount: 0, claim: 0 }
     current.amount = Number((current.amount + Number(expense.amount || 0)).toFixed(2))
     const reward = transactions.find((row) => row.type === 'cashback' && row.relatedId === expense.id)

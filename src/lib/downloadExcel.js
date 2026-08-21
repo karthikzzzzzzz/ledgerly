@@ -20,7 +20,7 @@ async function buildCcExpensesWorkbook(state) {
   const cols = Math.max(width, 3)
 
   sheet.columns = Array.from({ length: cols }, (_, index) => ({
-    width: index % 4 === 1 ? 22 : 16,
+    width: index % 4 === 1 ? 32 : 16,
   }))
 
   if (!grid.length) {
