@@ -1,11 +1,10 @@
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-export const DATA_DIR = path.join(__dirname, 'data')
-export const JSON_FILE = path.join(DATA_DIR, 'ledger.json')
+const DATA_DIR = path.join(process.env.LAMBDA_TASK_ROOT || process.cwd(), 'server', 'data')
+const TMP_DIR = '/tmp/ledgerly'
+export const JSON_FILE = path.join(process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME ? TMP_DIR : DATA_DIR, 'ledger.json')
 const BLOB_KEY = 'state'
 
 let lambdaEvent
@@ -34,7 +33,7 @@ async function blobStore() {
     try {
       connectLambda(lambdaEvent)
     } catch {
-      // Fall through to environment-based getStore.
+      // Environment-based getStore can still work.
     }
   }
   return getStore('ledgerly')
@@ -70,6 +69,6 @@ export async function writeLedger(data) {
       )
     }
   }
-  await mkdir(DATA_DIR, { recursive: true })
+  await mkdir(path.dirname(JSON_FILE), { recursive: true })
   await writeFile(JSON_FILE, JSON.stringify(data, null, 2))
 }
