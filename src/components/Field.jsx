@@ -100,3 +100,111 @@ export function TextField({ label, className = '', ...props }) {
     </label>
   )
 }
+
+function formatDateLabel(iso) {
+  if (!iso) return ''
+  const date = new Date(`${iso}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return iso
+  return date.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+export function DateField({
+  label,
+  value,
+  defaultValue,
+  onChange,
+  name,
+  required,
+  className = '',
+}) {
+  const controlled = value !== undefined
+  const [internal, setInternal] = useState(defaultValue || '')
+  const current = controlled ? value : internal
+
+  function handleChange(event) {
+    if (!controlled) setInternal(event.target.value)
+    onChange?.(event)
+  }
+
+  return (
+    <label className={`field date-field ${className}`}>
+      {label && <span className="field-label">{label}</span>}
+      <div className={`date-input-wrap ${current ? 'filled' : ''}`}>
+        <input
+          type="date"
+          name={name}
+          value={controlled ? value : undefined}
+          defaultValue={controlled ? undefined : defaultValue}
+          onChange={handleChange}
+          required={required}
+        />
+        <span className={`date-display ${current ? '' : 'placeholder'}`}>
+          {current ? formatDateLabel(current) : 'Select date'}
+        </span>
+        <span className="date-trigger" aria-hidden>
+          <Icon name="calendar" size={16} />
+        </span>
+      </div>
+    </label>
+  )
+}
+
+export function CycleDateFields({
+  start,
+  end,
+  onStart,
+  onEnd,
+  startName,
+  endName,
+  startDefault,
+  endDefault,
+}) {
+  const [localStart, setLocalStart] = useState(startDefault || '')
+  const [localEnd, setLocalEnd] = useState(endDefault || '')
+  const startValue = start ?? localStart
+  const endValue = end ?? localEnd
+
+  return (
+    <div className="cycle-date-block">
+      <span className="field-label">Statement cycle</span>
+      <div className="cycle-date-grid">
+        <DateField
+          label="Start"
+          value={start}
+          defaultValue={startDefault}
+          name={startName}
+          onChange={(event) => {
+            const next = event.target.value
+            if (start === undefined) setLocalStart(next)
+            onStart?.(next)
+          }}
+          required
+        />
+        <span className="cycle-date-arrow" aria-hidden>
+          <Icon name="arrow" size={14} />
+        </span>
+        <DateField
+          label="End"
+          value={end}
+          defaultValue={endDefault}
+          name={endName}
+          onChange={(event) => {
+            const next = event.target.value
+            if (end === undefined) setLocalEnd(next)
+            onEnd?.(next)
+          }}
+          required
+        />
+      </div>
+      {startValue && endValue && (
+        <p className="cycle-date-hint">
+          {formatDateLabel(startValue)} → {formatDateLabel(endValue)}
+        </p>
+      )}
+    </div>
+  )
+}

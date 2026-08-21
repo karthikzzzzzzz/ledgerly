@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Icon } from './Icon.jsx'
-import { SelectField, TextField } from './Field.jsx'
+import { CycleDateFields, SelectField, TextField } from './Field.jsx'
 import { BANKS, brandOf, bankSelectOptions, cycleLabel, cycleContaining, displayBankName, displayProductName, getProduct, productSelectOptions, productsForBank, todayISO } from '../lib/format.js'
 import { isCatalogBank } from '../../shared/nicknames.js'
 
@@ -18,15 +18,6 @@ function unusedCardStart(cards) {
   return { bank: 'hubbybank', productId: 'millenyeah', cycleStart: cycle.start, cycleEnd: cycle.end }
 }
 
-function CycleFields({ start, end, onStart, onEnd }) {
-  return (
-    <>
-      <TextField label="Statement cycle start" type="date" value={start} onChange={(event) => onStart(event.target.value)} required />
-      <TextField label="Statement cycle end" type="date" value={end} onChange={(event) => onEnd(event.target.value)} required />
-    </>
-  )
-}
-
 export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy }) {
   const initial = unusedCardStart(cards)
   const [open, setOpen] = useState(false)
@@ -39,7 +30,7 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy
   const [editingId, setEditingId] = useState('')
 
   const product = getProduct(productId)
-  const productOptions = productSelectOptions(bank)
+  const productOptions = productSelectOptions(bank).map(({ hint, ...option }) => option)
 
   function applyBank(next) {
     setBank(next)
@@ -118,7 +109,12 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy
               required
             />
           )}
-          <CycleFields start={cycleStart} end={cycleEnd} onStart={setCycleStart} onEnd={setCycleEnd} />
+          <CycleDateFields
+            start={cycleStart}
+            end={cycleEnd}
+            onStart={setCycleStart}
+            onEnd={setCycleEnd}
+          />
           <p className="muted">Netlify stores nicknames only. Bank and card type stay on this device.</p>
           <button className="btn primary" type="submit" disabled={busy}>
             Save card
@@ -135,7 +131,7 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy
           const assignOptions = (assignBank ? productSelectOptions(assignBank) : [
             ...productSelectOptions('hubbybank'),
             ...productSelectOptions('hatsunbank'),
-          ])
+          ]).map(({ hint, ...option }) => option)
           return (
             <article key={card.id} className={`plastic ${tone}`}>
               <div className="plastic-top">
@@ -177,8 +173,12 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy
                     setEditingId('')
                   }}
                 >
-                  <TextField name="start" label="Cycle start" type="date" defaultValue={cycle.start} required />
-                  <TextField name="end" label="Cycle end" type="date" defaultValue={cycle.end} required />
+                  <CycleDateFields
+                    startName="start"
+                    endName="end"
+                    startDefault={cycle.start}
+                    endDefault={cycle.end}
+                  />
                   <button className="btn primary tiny" type="submit" disabled={busy}>Update cycle</button>
                 </form>
               )}

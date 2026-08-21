@@ -54,6 +54,13 @@ export function Icon({ name, size = 18 }) {
           <path d="M12 8v4l3 2" />
         </svg>
       )
+    case 'calendar':
+      return (
+        <svg {...common}>
+          <rect x="4" y="5" width="16" height="15" rx="2" />
+          <path d="M8 3v4M16 3v4M4 10h16" />
+        </svg>
+      )
     case 'card':
       return (
         <svg {...common}>

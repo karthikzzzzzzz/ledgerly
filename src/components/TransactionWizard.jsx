@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Icon } from './Icon.jsx'
-import { SelectField, TextField } from './Field.jsx'
+import { CycleDateFields, SelectField, TextField } from './Field.jsx'
 import {
   BANKS,
   bankSelectOptions,
@@ -229,19 +229,11 @@ export function TransactionWizard({
                     required
                   />
                 )}
-                <TextField
-                  label="Statement cycle start"
-                  type="date"
-                  value={cycleStart}
-                  onChange={(event) => setCycleStart(event.target.value)}
-                  required
-                />
-                <TextField
-                  label="Statement cycle end"
-                  type="date"
-                  value={cycleEnd}
-                  onChange={(event) => setCycleEnd(event.target.value)}
-                  required
+                <CycleDateFields
+                  start={cycleStart}
+                  end={cycleEnd}
+                  onStart={setCycleStart}
+                  onEnd={setCycleEnd}
                 />
                 <button className="btn primary" type="submit" disabled={busy}>
                   Save card
