@@ -30,8 +30,14 @@ export function storageLabel() {
 
 async function blobStore() {
   const { connectLambda, getStore } = await import('@netlify/blobs')
-  if (lambdaEvent?.blobs) connectLambda(lambdaEvent)
-  return getStore({ name: 'ledgerly', consistency: 'strong' })
+  if (lambdaEvent?.blobs) {
+    try {
+      connectLambda(lambdaEvent)
+    } catch {
+      // Fall through to environment-based getStore.
+    }
+  }
+  return getStore('ledgerly')
 }
 
 export async function readLedger() {

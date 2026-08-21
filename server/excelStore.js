@@ -160,7 +160,11 @@ export async function initStore() {
   }
   if (!state.cards.length) state.cards = clone(DEFAULT_CARDS)
   if (!state.categories.length) state.categories = clone(DEFAULT_CATEGORIES)
-  await persist()
+  try {
+    await persist()
+  } catch {
+    // Still serve the in-memory ledger if Netlify Blobs is not ready.
+  }
   return getState()
 }
 
