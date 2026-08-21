@@ -3,6 +3,20 @@ import { Icon } from './Icon.jsx'
 import { SelectField, TextField } from './Field.jsx'
 import { BANKS, brandOf, cycleLabel, cycleContaining, getProduct, productsForBank, todayISO } from '../lib/format.js'
 
+function unusedCardStart(cards) {
+  const owned = new Set((cards || []).map((card) => card.productId))
+  for (const bank of BANKS) {
+    const product = productsForBank(bank.id).find((item) => !item.custom && !owned.has(item.id))
+    if (product) {
+      const day = bank.id === 'hsbc' ? 22 : 1
+      const cycle = cycleContaining(day, todayISO())
+      return { bank: bank.id, productId: product.id, cycleStart: cycle.start, cycleEnd: cycle.end }
+    }
+  }
+  const cycle = cycleContaining(1, todayISO())
+  return { bank: 'hdfc', productId: 'millennia', cycleStart: cycle.start, cycleEnd: cycle.end }
+}
+
 function CycleFields({ start, end, onStart, onEnd }) {
   return (
     <>
@@ -13,12 +27,14 @@ function CycleFields({ start, end, onStart, onEnd }) {
 }
 
 export function Wallet({ cards, onAdd, onUpdate, onDelete, busy }) {
+  const initial = unusedCardStart(cards)
   const [open, setOpen] = useState(false)
-  const [bank, setBank] = useState('hsbc')
-  const [productId, setProductId] = useState('live-plus')
+  const [bank, setBank] = useState(initial.bank)
+  const [productId, setProductId] = useState(initial.productId)
   const [name, setName] = useState('')
-  const [cycleStart, setCycleStart] = useState(() => cycleContaining(22, todayISO()).start)
-  const [cycleEnd, setCycleEnd] = useState(() => cycleContaining(22, todayISO()).end)
+  const [last4, setLast4] = useState('')
+  const [cycleStart, setCycleStart] = useState(initial.cycleStart)
+  const [cycleEnd, setCycleEnd] = useState(initial.cycleEnd)
   const [error, setError] = useState('')
   const [editingId, setEditingId] = useState('')
 
@@ -39,13 +55,34 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, busy }) {
     setCycleEnd(cycle.end)
   }
 
+  function openForm() {
+    const start = unusedCardStart(cards)
+    setBank(start.bank)
+    setProductId(start.productId)
+    setName('')
+    setLast4('')
+    setCycleStart(start.cycleStart)
+    setCycleEnd(start.cycleEnd)
+    setError('')
+    setOpen(true)
+  }
+
   async function submit(event) {
     event.preventDefault()
     setError('')
     try {
-      await onAdd({ bank, productId, name: name.trim(), cycleStart, cycleEnd, statementDay: Number(cycleStart.slice(8, 10)) })
+      await onAdd({
+        bank,
+        productId,
+        name: name.trim(),
+        last4: last4.trim(),
+        cycleStart,
+        cycleEnd,
+        statementDay: Number(cycleStart.slice(8, 10)),
+      })
       setOpen(false)
       setName('')
+      setLast4('')
     } catch (err) {
       setError(err.message)
     }
@@ -58,7 +95,7 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, busy }) {
           <p className="eyebrow">Your cards</p>
           <h2>Wallet</h2>
         </div>
-        <button className="btn tiny ghost" type="button" onClick={() => setOpen((v) => !v)}>
+        <button className="btn tiny ghost" type="button" onClick={() => (open ? setOpen(false) : openForm())}>
           <Icon name="plus" size={14} />
           Add
         </button>
@@ -78,6 +115,7 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, busy }) {
             options={productOptions}
             onChange={setProductId}
           />
+          {error && <p className="form-error">{error}</p>}
           {product?.custom && (
             <TextField
               label="Card nickname"
@@ -87,12 +125,19 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, busy }) {
               required
             />
           )}
+          <TextField
+            label="Last 4 digits"
+            value={last4}
+            onChange={(event) => setLast4(event.target.value.replace(/[^0-9a-z]/gi, '').slice(0, 4))}
+            placeholder="Optional"
+            maxLength={4}
+            autoComplete="off"
+          />
           <CycleFields start={cycleStart} end={cycleEnd} onStart={setCycleStart} onEnd={setCycleEnd} />
           <p className="muted">This is the card’s statement cycle, not a calendar month. HSBC Live+ is typically 22nd to 22nd.</p>
           <button className="btn primary" type="submit" disabled={busy}>
             Save card
           </button>
-          {error && <p className="form-error">{error}</p>}
         </form>
       )}
 
@@ -118,7 +163,7 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, busy }) {
               </div>
               <p className="plastic-bank">{tone === 'other' ? 'Card' : tone.toUpperCase()}</p>
               <p className="plastic-product">{item?.name || card.name}</p>
-              <p className="plastic-pan">Cycle {cycleLabel(cycle)}</p>
+              <p className="plastic-pan">{card.last4 ? `•••• ${card.last4}` : 'Card'} · Cycle {cycleLabel(cycle)}</p>
               <button className="text-link" type="button" onClick={() => setEditingId(editingId === card.id ? '' : card.id)}>
                 Edit statement cycle
               </button>

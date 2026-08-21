@@ -164,6 +164,36 @@ export async function initStore() {
   return getState()
 }
 
+export async function refreshState() {
+  const saved = await readLedger()
+  if (saved) applySaved(saved)
+  return getState()
+}
+
+function last4Digits(value) {
+  return String(value || '').replace(/[^0-9a-z]/gi, '').slice(-4).toUpperCase()
+}
+
+function assignLast4(cards, productId, requested, fallback) {
+  const wanted = last4Digits(requested)
+  if (wanted) {
+    const taken = cards.some((card) => card.productId === productId && card.last4 === wanted)
+    if (taken) {
+      throw Object.assign(new Error('That card is already in your wallet'), { status: 409 })
+    }
+    return wanted
+  }
+  const fromProduct = last4Digits(fallback)
+  if (fromProduct && !cards.some((card) => card.productId === productId && card.last4 === fromProduct)) {
+    return fromProduct
+  }
+  let next = ''
+  do {
+    next = crypto.randomUUID().replace(/-/g, '').slice(0, 4).toUpperCase()
+  } while (cards.some((card) => card.productId === productId && card.last4 === next))
+  return next
+}
+
 export function addCard({ name, last4, bank, productId, brand, statementDay, cycleStart, cycleEnd }) {
   return serialize(async () => {
     const resolvedBank = inferBank({ bank, brand, name, productId })
@@ -184,15 +214,14 @@ export function addCard({ name, last4, bank, productId, brand, statementDay, cyc
       throw Object.assign(new Error('Enter this card’s statement cycle start and end dates'), { status: 400 })
     }
 
-    const exists = state.cards.some((card) => (
-      card.productId === resolvedProduct && !product?.custom
-    ) || card.name.toLowerCase() === resolvedName.toLowerCase())
-    if (exists) throw Object.assign(new Error('That card is already in your wallet'), { status: 409 })
+    if (product?.custom && state.cards.some((card) => card.name.toLowerCase() === resolvedName.toLowerCase())) {
+      throw Object.assign(new Error('That card is already in your wallet'), { status: 409 })
+    }
 
     const card = {
       id: `card-${crypto.randomUUID()}`,
       name: resolvedName,
-      last4: String(last4 || product?.last4Default || crypto.randomUUID().replace(/-/g, '').slice(0, 4)).slice(-4).toUpperCase(),
+      last4: assignLast4(state.cards, resolvedProduct, last4, product?.last4Default),
       bank: resolvedBank,
       productId: resolvedProduct,
       brand: resolvedBank,

@@ -8,12 +8,19 @@ export const DATA_DIR = path.join(__dirname, 'data')
 export const JSON_FILE = path.join(DATA_DIR, 'ledger.json')
 const BLOB_KEY = 'state'
 
+let lambdaEvent
+
+export function attachLambdaEvent(event) {
+  if (event) lambdaEvent = event
+}
+
 function useNetlifyBlobs() {
   return Boolean(
     process.env.NETLIFY
     || process.env.NETLIFY_DEV
     || process.env.NETLIFY_BLOBS_CONTEXT
-    || process.env.BLOBS_TOKEN,
+    || process.env.BLOBS_TOKEN
+    || lambdaEvent?.blobs,
   )
 }
 
@@ -22,8 +29,9 @@ export function storageLabel() {
 }
 
 async function blobStore() {
-  const { getStore } = await import('@netlify/blobs')
-  return getStore('ledgerly')
+  const { connectLambda, getStore } = await import('@netlify/blobs')
+  if (lambdaEvent) connectLambda(lambdaEvent)
+  return getStore({ name: 'ledgerly', consistency: 'strong' })
 }
 
 export async function readLedger() {

@@ -43,6 +43,7 @@ export function TransactionWizard({
   const [newBank, setNewBank] = useState('hdfc')
   const [newProductId, setNewProductId] = useState('millennia')
   const [newName, setNewName] = useState('')
+  const [newLast4, setNewLast4] = useState('')
   const [cycleStart, setCycleStart] = useState(() => cycleContaining(22, todayISO()).start)
   const [cycleEnd, setCycleEnd] = useState(() => cycleContaining(22, todayISO()).end)
   const [sheetLabel, setSheetLabel] = useState('')
@@ -121,23 +122,24 @@ export function TransactionWizard({
     event.preventDefault()
     setError('')
     try {
+      const before = new Set(cards.map((item) => item.id))
       const next = await onAddCard({
         bank: newBank,
         productId: newProductId,
         name: newName.trim(),
+        last4: newLast4.trim(),
         cycleStart,
         cycleEnd,
         statementDay: Number(cycleStart.slice(8, 10)),
       })
-      const created = next.cards.find((item) => item.productId === newProductId && item.bank === newBank)
-        || next.cards.find((item) => item.name.toLowerCase() === newName.trim().toLowerCase())
-        || next.cards.at(-1)
+      const created = next.cards.find((item) => !before.has(item.id)) || next.cards.at(-1)
       if (created) {
         setCardId(created.id)
         setCategoryId('')
       }
       setNewCardOpen(false)
       setNewName('')
+      setNewLast4('')
     } catch (err) {
       setError(err.message)
     }
@@ -224,6 +226,14 @@ export function TransactionWizard({
                     required
                   />
                 )}
+                <TextField
+                  label="Last 4 digits"
+                  value={newLast4}
+                  onChange={(event) => setNewLast4(event.target.value.replace(/[^0-9a-z]/gi, '').slice(0, 4))}
+                  placeholder="Optional"
+                  maxLength={4}
+                  autoComplete="off"
+                />
                 <TextField
                   label="Statement cycle start"
                   type="date"

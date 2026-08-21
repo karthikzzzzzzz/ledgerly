@@ -1,12 +1,21 @@
-import { readError } from './lib/format.js'
-
 async function request(path, options = {}) {
   const response = await fetch(path, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(options.headers || {}) },
     ...options,
   })
-  if (!response.ok) throw new Error(await readError(response))
-  return response.json()
+  const text = await response.text()
+  let body = null
+  try {
+    body = text ? JSON.parse(text) : null
+  } catch {
+    throw new Error(
+      response.ok
+        ? 'The server did not return data. Try again in a moment.'
+        : `Request failed (${response.status})`,
+    )
+  }
+  if (!response.ok) throw new Error(body?.error || response.statusText || 'Request failed')
+  return body
 }
 
 export const api = {
