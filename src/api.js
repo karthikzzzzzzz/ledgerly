@@ -14,7 +14,9 @@ async function request(path, options = {}) {
         : `Request failed (${response.status})`,
     )
   }
-  if (!response.ok) throw new Error(body?.error || response.statusText || 'Request failed')
+  if (!response.ok) {
+    throw new Error(body?.error || `Request failed (${response.status})`)
+  }
   return body
 }
 

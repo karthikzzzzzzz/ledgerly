@@ -30,7 +30,7 @@ export function storageLabel() {
 
 async function blobStore() {
   const { connectLambda, getStore } = await import('@netlify/blobs')
-  if (lambdaEvent) connectLambda(lambdaEvent)
+  if (lambdaEvent?.blobs) connectLambda(lambdaEvent)
   return getStore({ name: 'ledgerly', consistency: 'strong' })
 }
 
@@ -53,9 +53,16 @@ export async function readLedger() {
 
 export async function writeLedger(data) {
   if (useNetlifyBlobs()) {
-    const store = await blobStore()
-    await store.setJSON(BLOB_KEY, data)
-    return
+    try {
+      const store = await blobStore()
+      await store.setJSON(BLOB_KEY, data)
+      return
+    } catch (err) {
+      throw Object.assign(
+        new Error(err.message || 'Could not save to Netlify storage'),
+        { status: 503 },
+      )
+    }
   }
   await mkdir(DATA_DIR, { recursive: true })
   await writeFile(JSON_FILE, JSON.stringify(data, null, 2))
