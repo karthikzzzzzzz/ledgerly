@@ -37,7 +37,8 @@ export function StatementTable({ card, cycle, transactions }) {
           </div>
         </div>
       </header>
-      <div className="sheet-table" role="table">
+      <div className="sheet-scroll">
+        <div className="sheet-table" role="table">
         <div className="sheet-cols" role="row">
           <span role="columnheader">Cashback</span>
           <span role="columnheader">Category</span>
@@ -66,6 +67,7 @@ export function StatementTable({ card, cycle, transactions }) {
           <span data-label="Cashback">{inr(claim)}</span>
           <span data-label="Category">Total</span>
           <span data-label="Total Amount">{inr(amount)}</span>
+        </div>
         </div>
       </div>
     </section>

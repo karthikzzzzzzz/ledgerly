@@ -11,11 +11,13 @@ import { StatementTable } from './components/StatementTable.jsx'
 import { TransactionWizard } from './components/TransactionWizard.jsx'
 import { Wallet } from './components/Wallet.jsx'
 import { downloadCcExpenses } from './lib/downloadExcel.js'
+import { applyDataProfiles, rememberCardProfile } from './lib/cardProfiles.js'
 import {
   brandOf,
   cycleContaining,
   cycleLabel,
   displayCardName,
+  getProduct,
   inCycle,
   shiftCycle,
   todayISO,
@@ -181,7 +183,7 @@ export default function App() {
               options={data.cards.map((item) => ({
                 value: item.id,
                 label: displayCardName(item),
-                hint: item.last4 ? `•••• ${item.last4}` : item.name,
+                hint: item.bank === 'hdfc' ? 'HDFC' : item.bank === 'hsbc' ? 'HSBC' : 'Card',
               }))}
               onChange={(next) => {
                 setCardId(next)
@@ -219,6 +221,16 @@ export default function App() {
             onAdd={(payload) => mutate(() => api.addCard(payload), 'Card saved')}
             onUpdate={(id, payload) => mutate(() => api.updateCard(id, payload), 'Statement cycle updated')}
             onDelete={(id) => mutate(() => api.deleteCard(id))}
+            onAssignProduct={(id, productId) => {
+              const product = getProduct(productId)
+              rememberCardProfile({
+                id,
+                productId,
+                bank: product?.bank,
+                name: displayCardName({ productId }),
+              })
+              setData((current) => applyDataProfiles(current))
+            }}
           />
         </div>
 

@@ -1,6 +1,4 @@
 import {
-  bankById,
-  displayCardName,
   earnedByBucket,
   getProduct,
   inferBank,
@@ -8,29 +6,16 @@ import {
   percentLabel,
   quoteCashback,
 } from '../shared/cardCatalog.js'
+import {
+  bankNickname,
+  cardNickname,
+  isRealBank,
+  looksSensitive,
+  publicCardId,
+  scrubSensitiveText,
+} from '../shared/nicknames.js'
 import { normalizeStatementDay, rewardWindow } from '../shared/cycle.js'
 import { readLedger, storageLabel, writeLedger } from './blobStore.js'
-
-const DEFAULT_CARDS = [
-  {
-    id: 'card-hdfc',
-    name: 'HDFC Millennia',
-    last4: 'C8DF',
-    bank: 'hdfc',
-    productId: 'millennia',
-    brand: 'hdfc',
-    statementDay: 1,
-  },
-  {
-    id: 'card-hsbc',
-    name: 'HSBC Live+',
-    last4: 'A4FB',
-    bank: 'hsbc',
-    productId: 'live-plus',
-    brand: 'hsbc',
-    statementDay: 22,
-  },
-]
 
 const DEFAULT_CATEGORIES = [
   { id: 'cat-food', name: 'Food' },
@@ -69,26 +54,53 @@ function clone(value) {
   return structuredClone(value)
 }
 
-export function getState() {
-  return { ...clone(state), storage: storageMeta() }
+function storedNameFor(id, name) {
+  if (!name || looksSensitive(name)) return cardNickname(id)
+  return name
 }
 
-function normalizeCard(row) {
-  const bank = inferBank(row)
-  const productId = inferProductId({ ...row, bank, id: row.id })
-  const product = getProduct(productId)
-  const fallbackName = product && !product.custom
-    ? displayCardName({ productId, name: row.name })
-    : readText(row.name)
+function storedBankFor(id, bank) {
+  if (!bank || isRealBank(bank) || looksSensitive(bank)) return bankNickname(id)
+  return bank
+}
+
+function toStoredCard(card) {
+  const id = publicCardId(card.id)
   return {
-    id: readText(row.id) || `card-${crypto.randomUUID()}`,
-    name: fallbackName || bankById(bank).name,
-    last4: readText(row.last4).slice(-4).toUpperCase() || product?.last4Default || '0000',
-    bank,
-    productId,
-    brand: bank,
-    statementDay: normalizeStatementDay(row.statementDay || (bank === 'hsbc' ? 22 : 1)),
+    id,
+    name: storedNameFor(id, card.name),
+    bank: storedBankFor(id, card.bank),
+    statementDay: card.statementDay,
   }
+}
+
+function toStoredTransaction(row, cards = state.cards) {
+  const cardId = publicCardId(row.cardId)
+  const card = cards.find((item) => item.id === cardId || publicCardId(item.id) === cardId)
+  return {
+    ...row,
+    cardId,
+    cardName: card?.name || cardNickname(cardId),
+    note: scrubSensitiveText(row.note),
+  }
+}
+
+function ledgerNeedsScrub(saved = state) {
+  const cards = saved.cards || []
+  const transactions = saved.transactions || []
+  return cards.some((card) => (
+    card.productId
+    || card.last4
+    || card.brand
+    || looksSensitive(card.id)
+    || looksSensitive(card.name)
+    || looksSensitive(card.bank)
+    || isRealBank(card.bank)
+  )) || transactions.some((row) => (
+    looksSensitive(row.cardId)
+    || looksSensitive(row.cardName)
+    || looksSensitive(row.note)
+  ))
 }
 
 function readText(value) {
@@ -109,7 +121,24 @@ function readBool(value) {
   return text === 'true' || text === '1' || text === 'yes'
 }
 
+function normalizeCard(row) {
+  const id = publicCardId(readText(row.id) || `card-${crypto.randomUUID()}`)
+  return {
+    id,
+    name: storedNameFor(id, readText(row.name)),
+    bank: storedBankFor(id, readText(row.bank)),
+    statementDay: normalizeStatementDay(row.statementDay || 1),
+  }
+}
+
 async function persist() {
+  const cards = state.cards.map(toStoredCard)
+  const idMap = new Map(state.cards.map((card, index) => [card.id, cards[index].id]))
+  const transactions = state.transactions.map((row) => {
+    const nextId = idMap.get(row.cardId) || publicCardId(row.cardId)
+    return toStoredTransaction({ ...row, cardId: nextId }, cards)
+  })
+  state = { ...state, cards, transactions }
   await writeLedger({
     cards: state.cards,
     categories: state.categories,
@@ -118,32 +147,53 @@ async function persist() {
 }
 
 function applySaved(saved) {
-  const cards = (saved.cards || []).map(normalizeCard).filter((row) => row.id && row.name)
+  const rawCards = saved.cards || []
+  const cards = rawCards.map(normalizeCard)
+  const idMap = new Map()
+  rawCards.forEach((row, index) => {
+    const oldId = readText(row.id)
+    if (oldId && cards[index]) idMap.set(oldId, cards[index].id)
+  })
+
   const categories = (saved.categories || []).map((row) => ({
     id: readText(row.id),
     name: readText(row.name),
   })).filter((row) => row.id && row.name)
-  const transactions = (saved.transactions || []).map((row) => ({
-    id: readText(row.id) || crypto.randomUUID(),
-    date: readText(row.date).slice(0, 10),
-    cardId: readText(row.cardId),
-    cardName: readText(row.cardName),
-    category: readText(row.category),
-    categoryId: readText(row.categoryId) || null,
-    sheetLabel: readText(row.sheetLabel) || readText(row.category),
-    note: readText(row.note),
-    amount: readNumber(row.amount),
-    type: readText(row.type) === 'cashback' ? 'cashback' : 'expense',
-    cashbackRate: readNumber(row.cashbackRate),
-    bucket: readText(row.bucket) || null,
-    cashbackEligible: readBool(row.cashbackEligible),
-    relatedId: readText(row.relatedId) || null,
-  })).filter((row) => row.id)
+
+  const transactions = (saved.transactions || []).map((row) => {
+    const oldCardId = readText(row.cardId)
+    const cardId = idMap.get(oldCardId) || publicCardId(oldCardId)
+    return toStoredTransaction({
+      id: readText(row.id) || crypto.randomUUID(),
+      date: readText(row.date).slice(0, 10),
+      cardId,
+      cardName: readText(row.cardName),
+      category: readText(row.category),
+      categoryId: readText(row.categoryId) || null,
+      sheetLabel: readText(row.sheetLabel) || readText(row.category),
+      note: readText(row.note),
+      amount: readNumber(row.amount),
+      type: readText(row.type) === 'cashback' ? 'cashback' : 'expense',
+      cashbackRate: readNumber(row.cashbackRate),
+      bucket: readText(row.bucket) || null,
+      cashbackEligible: readBool(row.cashbackEligible),
+      relatedId: readText(row.relatedId) || null,
+    }, cards)
+  }).filter((row) => row.id)
 
   state = {
-    cards: cards.length ? cards : clone(DEFAULT_CARDS),
+    cards,
     categories: categories.length ? categories : clone(DEFAULT_CATEGORIES),
     transactions,
+  }
+}
+
+export function getState() {
+  return {
+    cards: state.cards.map(toStoredCard),
+    categories: clone(state.categories),
+    transactions: state.transactions.map((row) => toStoredTransaction(row)),
+    storage: storageMeta(),
   }
 }
 
@@ -153,17 +203,18 @@ export async function initStore() {
     applySaved(saved)
   } else {
     state = {
-      cards: clone(DEFAULT_CARDS),
+      cards: [],
       categories: clone(DEFAULT_CATEGORIES),
       transactions: [],
     }
   }
-  if (!state.cards.length) state.cards = clone(DEFAULT_CARDS)
   if (!state.categories.length) state.categories = clone(DEFAULT_CATEGORIES)
-  try {
-    await persist()
-  } catch {
-    // Still serve the in-memory ledger if Netlify Blobs is not ready.
+  if (ledgerNeedsScrub(saved || state)) {
+    try {
+      await persist()
+    } catch {
+      // Still serve the in-memory ledger if Netlify Blobs is not ready.
+    }
   }
   return getState()
 }
@@ -171,44 +222,26 @@ export async function initStore() {
 export async function refreshState() {
   const saved = await readLedger()
   if (saved) applySaved(saved)
+  if (ledgerNeedsScrub(saved || state)) {
+    try {
+      await persist()
+    } catch {
+      // Keep serving the in-memory ledger if Netlify Blobs is not ready.
+    }
+  }
   return getState()
 }
 
-function last4Digits(value) {
-  return String(value || '').replace(/[^0-9a-z]/gi, '').slice(-4).toUpperCase()
-}
-
-function assignLast4(cards, productId, requested, fallback) {
-  const wanted = last4Digits(requested)
-  if (wanted) {
-    const taken = cards.some((card) => card.productId === productId && card.last4 === wanted)
-    if (taken) {
-      throw Object.assign(new Error('That card is already in your wallet'), { status: 409 })
-    }
-    return wanted
-  }
-  const fromProduct = last4Digits(fallback)
-  if (fromProduct && !cards.some((card) => card.productId === productId && card.last4 === fromProduct)) {
-    return fromProduct
-  }
-  let next = ''
-  do {
-    next = crypto.randomUUID().replace(/-/g, '').slice(0, 4).toUpperCase()
-  } while (cards.some((card) => card.productId === productId && card.last4 === next))
-  return next
-}
-
-export function addCard({ name, last4, bank, productId, brand, statementDay, cycleStart, cycleEnd }) {
+export function addCard({ name, bank, productId, brand, statementDay, cycleStart, cycleEnd }) {
   return serialize(async () => {
     const resolvedBank = inferBank({ bank, brand, name, productId })
     const resolvedProduct = inferProductId({ bank: resolvedBank, name, productId })
     const product = getProduct(resolvedProduct)
     const trimmed = String(name || '').trim()
-    const resolvedName = trimmed || (product && !product.custom
-      ? displayCardName({ productId: resolvedProduct, name: trimmed })
-      : '')
 
-    if (!resolvedName) throw Object.assign(new Error('Card name is required'), { status: 400 })
+    if (product?.custom && !trimmed) {
+      throw Object.assign(new Error('Card name is required'), { status: 400 })
+    }
 
     const dayFromDates = cycleStart ? Number(String(cycleStart).slice(8, 10)) : null
     const resolvedDay = normalizeStatementDay(
@@ -218,20 +251,21 @@ export function addCard({ name, last4, bank, productId, brand, statementDay, cyc
       throw Object.assign(new Error('Enter this card’s statement cycle start and end dates'), { status: 400 })
     }
 
-    if (product?.custom && state.cards.some((card) => card.name.toLowerCase() === resolvedName.toLowerCase())) {
+    const id = publicCardId(`card-${crypto.randomUUID()}`)
+    const storedName = product?.custom && trimmed && !looksSensitive(trimmed)
+      ? trimmed
+      : cardNickname(id)
+
+    if (product?.custom && state.cards.some((card) => card.name.toLowerCase() === storedName.toLowerCase())) {
       throw Object.assign(new Error('That card is already in your wallet'), { status: 409 })
     }
 
-    const card = {
-      id: `card-${crypto.randomUUID()}`,
-      name: resolvedName,
-      last4: assignLast4(state.cards, resolvedProduct, last4, product?.last4Default),
-      bank: resolvedBank,
-      productId: resolvedProduct,
-      brand: resolvedBank,
+    state.cards.push({
+      id,
+      name: storedName,
+      bank: bankNickname(id),
       statementDay: resolvedDay,
-    }
-    state.cards.push(card)
+    })
     await persist()
     return getState()
   })
@@ -239,7 +273,7 @@ export function addCard({ name, last4, bank, productId, brand, statementDay, cyc
 
 export function updateCard(id, patch) {
   return serialize(async () => {
-    const card = state.cards.find((item) => item.id === id)
+    const card = state.cards.find((item) => item.id === id || publicCardId(item.id) === id)
     if (!card) throw Object.assign(new Error('Card not found'), { status: 404 })
     if (patch.statementDay || patch.cycleStart) {
       card.statementDay = normalizeStatementDay(patch.statementDay || String(patch.cycleStart).slice(8, 10))
@@ -251,7 +285,7 @@ export function updateCard(id, patch) {
 
 export function addTransaction(payload) {
   return serialize(async () => {
-    const card = state.cards.find((item) => item.id === payload.cardId)
+    const card = state.cards.find((item) => item.id === payload.cardId || publicCardId(item.id) === payload.cardId)
     if (!card) throw Object.assign(new Error('Select a card first'), { status: 400 })
 
     const categoryId = String(payload.categoryId || '').trim()
@@ -266,11 +300,13 @@ export function addTransaction(payload) {
     }
 
     const date = String(payload.date || new Date().toISOString().slice(0, 10)).slice(0, 10)
-    const note = String(payload.note || '').trim()
+    const note = scrubSensitiveText(payload.note)
     const sheetLabel = String(payload.sheetLabel || payload.category || '').trim()
-    const window = rewardWindow(card, date)
+    const productId = String(payload.productId || '').trim()
+    const working = { ...card, productId }
+    const window = rewardWindow(working, date)
     const quote = quoteCashback({
-      productId: card.productId,
+      productId,
       categoryId,
       amount,
       earned: earnedByBucket(state.transactions, card.id, window.start, window.end),
@@ -304,7 +340,7 @@ export function addTransaction(payload) {
         category: 'Cashback',
         categoryId: quote.category?.id || null,
         sheetLabel: 'Cashback',
-        note: `${card.name} ${percentLabel(quote.rate)} on ${sheetLabel || label}${quote.capped ? ' · cycle cap applied' : ''}${note ? ` · ${note}` : ''}`,
+        note: `${percentLabel(quote.rate)} on ${sheetLabel || label}${quote.capped ? ' · cycle cap applied' : ''}${note ? ` · ${note}` : ''}`,
         amount: quote.amount,
         type: 'cashback',
         cashbackRate: quote.rate,
@@ -335,13 +371,13 @@ export function deleteTransaction(id) {
 
 export function deleteCard(id) {
   return serialize(async () => {
-    const card = state.cards.find((item) => item.id === id)
+    const card = state.cards.find((item) => item.id === id || publicCardId(item.id) === id)
     if (!card) throw Object.assign(new Error('Card not found'), { status: 404 })
-    const inUse = state.transactions.some((row) => row.cardId === id)
+    const inUse = state.transactions.some((row) => row.cardId === card.id)
     if (inUse) {
       throw Object.assign(new Error('Remove this card’s transactions first'), { status: 409 })
     }
-    state.cards = state.cards.filter((item) => item.id !== id)
+    state.cards = state.cards.filter((item) => item.id !== card.id)
     await persist()
     return getState()
   })

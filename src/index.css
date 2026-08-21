@@ -1296,39 +1296,6 @@ td {
     min-width: 0;
   }
 
-  .sheet-cols {
-    display: none;
-  }
-
-  .sheet-row {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 14px 16px;
-  }
-
-  .sheet-row > span,
-  .sheet-row > span:last-child {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    text-align: left;
-  }
-
-  .sheet-row > span:empty {
-    display: none;
-  }
-
-  .sheet-row > span::before {
-    content: attr(data-label);
-    color: var(--muted);
-    font-family: var(--font);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-
   .sheet-empty {
     padding: 32px 16px;
   }
@@ -1507,8 +1474,15 @@ td {
   color: var(--green);
 }
 
+.sheet-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
 .sheet-table {
   display: grid;
+  min-width: 560px;
 }
 
 .sheet-cols,
@@ -1557,11 +1531,13 @@ td {
   display: inline-flex;
   align-items: center;
   min-height: 28px;
+  max-width: 100%;
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.03);
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .sheet-row.total {

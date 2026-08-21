@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Icon } from './Icon.jsx'
 import { SelectField, TextField } from './Field.jsx'
 import { BANKS, brandOf, cycleLabel, cycleContaining, getProduct, productsForBank, todayISO } from '../lib/format.js'
+import { isRealBank } from '../../shared/nicknames.js'
 
 function unusedCardStart(cards) {
   const owned = new Set((cards || []).map((card) => card.productId))
@@ -26,13 +27,12 @@ function CycleFields({ start, end, onStart, onEnd }) {
   )
 }
 
-export function Wallet({ cards, onAdd, onUpdate, onDelete, busy }) {
+export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy }) {
   const initial = unusedCardStart(cards)
   const [open, setOpen] = useState(false)
   const [bank, setBank] = useState(initial.bank)
   const [productId, setProductId] = useState(initial.productId)
   const [name, setName] = useState('')
-  const [last4, setLast4] = useState('')
   const [cycleStart, setCycleStart] = useState(initial.cycleStart)
   const [cycleEnd, setCycleEnd] = useState(initial.cycleEnd)
   const [error, setError] = useState('')
@@ -60,7 +60,6 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, busy }) {
     setBank(start.bank)
     setProductId(start.productId)
     setName('')
-    setLast4('')
     setCycleStart(start.cycleStart)
     setCycleEnd(start.cycleEnd)
     setError('')
@@ -75,14 +74,12 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, busy }) {
         bank,
         productId,
         name: name.trim(),
-        last4: last4.trim(),
         cycleStart,
         cycleEnd,
         statementDay: Number(cycleStart.slice(8, 10)),
       })
       setOpen(false)
       setName('')
-      setLast4('')
     } catch (err) {
       setError(err.message)
     }
@@ -125,16 +122,8 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, busy }) {
               required
             />
           )}
-          <TextField
-            label="Last 4 digits"
-            value={last4}
-            onChange={(event) => setLast4(event.target.value.replace(/[^0-9a-z]/gi, '').slice(0, 4))}
-            placeholder="Optional"
-            maxLength={4}
-            autoComplete="off"
-          />
           <CycleFields start={cycleStart} end={cycleEnd} onStart={setCycleStart} onEnd={setCycleEnd} />
-          <p className="muted">This is the card’s statement cycle, not a calendar month. HSBC Live+ is typically 22nd to 22nd.</p>
+          <p className="muted">Netlify stores nicknames only. Bank and card type stay on this device.</p>
           <button className="btn primary" type="submit" disabled={busy}>
             Save card
           </button>
@@ -146,6 +135,15 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, busy }) {
           const tone = brandOf(card)
           const item = getProduct(card.productId)
           const cycle = cycleContaining(card.statementDay || 1, todayISO())
+          const assignBank = isRealBank(card.bank) ? card.bank : ''
+          const assignOptions = (assignBank ? productsForBank(assignBank) : [
+            ...productsForBank('hdfc'),
+            ...productsForBank('hsbc'),
+          ]).map((entry) => ({
+            value: entry.id,
+            label: entry.name,
+            hint: entry.blurb,
+          }))
           return (
             <article key={card.id} className={`plastic ${tone}`}>
               <div className="plastic-top">
@@ -155,15 +153,24 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, busy }) {
                 <button
                   className="icon-btn"
                   type="button"
-                  aria-label={`Remove ${card.name}`}
+                  aria-label={`Remove ${card.name || 'card'}`}
                   onClick={() => onDelete(card.id)}
                 >
                   <Icon name="x" />
                 </button>
               </div>
               <p className="plastic-bank">{tone === 'other' ? 'Card' : tone.toUpperCase()}</p>
-              <p className="plastic-product">{item?.name || card.name}</p>
-              <p className="plastic-pan">{card.last4 ? `•••• ${card.last4}` : 'Card'} · Cycle {cycleLabel(cycle)}</p>
+              <p className="plastic-product">{item?.name || card.name || 'Credit card'}</p>
+              <p className="plastic-pan">Cycle {cycleLabel(cycle)}</p>
+              {!item && onAssignProduct && (
+                <SelectField
+                  label="Credit card"
+                  value=""
+                  placeholder="Choose Millennia or Live+"
+                  options={assignOptions}
+                  onChange={(next) => onAssignProduct(card.id, next)}
+                />
+              )}
               <button className="text-link" type="button" onClick={() => setEditingId(editingId === card.id ? '' : card.id)}>
                 Edit statement cycle
               </button>

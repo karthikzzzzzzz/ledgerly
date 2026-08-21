@@ -6,6 +6,7 @@ import {
   brandOf,
   categoriesForCard,
   cycleContaining,
+  cycleLabel,
   displayCardName,
   earnedByBucket,
   getProduct,
@@ -43,7 +44,6 @@ export function TransactionWizard({
   const [newBank, setNewBank] = useState('hdfc')
   const [newProductId, setNewProductId] = useState('millennia')
   const [newName, setNewName] = useState('')
-  const [newLast4, setNewLast4] = useState('')
   const [cycleStart, setCycleStart] = useState(() => cycleContaining(22, todayISO()).start)
   const [cycleEnd, setCycleEnd] = useState(() => cycleContaining(22, todayISO()).end)
   const [sheetLabel, setSheetLabel] = useState('')
@@ -112,6 +112,7 @@ export function TransactionWizard({
         date,
         note,
         sheetLabel: sheetLabel.trim() || selectedCategory?.name,
+        productId: card?.productId,
       })
     } catch (err) {
       setError(err.message)
@@ -127,7 +128,6 @@ export function TransactionWizard({
         bank: newBank,
         productId: newProductId,
         name: newName.trim(),
-        last4: newLast4.trim(),
         cycleStart,
         cycleEnd,
         statementDay: Number(cycleStart.slice(8, 10)),
@@ -139,7 +139,6 @@ export function TransactionWizard({
       }
       setNewCardOpen(false)
       setNewName('')
-      setNewLast4('')
     } catch (err) {
       setError(err.message)
     }
@@ -190,8 +189,8 @@ export function TransactionWizard({
                       <Icon name="chip" size={22} />
                     </span>
                     <small>{itemProduct ? `${item.bank === 'hdfc' ? 'HDFC' : item.bank === 'hsbc' ? 'HSBC' : 'Card'}` : 'Card'}</small>
-                    <strong>{itemProduct?.name || item.name}</strong>
-                    <span>.... .... .... {item.last4}</span>
+                    <strong>{itemProduct?.name || item.name || 'Credit card'}</strong>
+                    <span>{cycleLabel(cycleContaining(item.statementDay || 1, todayISO()))}</span>
                   </button>
                 )
               })}
@@ -226,14 +225,6 @@ export function TransactionWizard({
                     required
                   />
                 )}
-                <TextField
-                  label="Last 4 digits"
-                  value={newLast4}
-                  onChange={(event) => setNewLast4(event.target.value.replace(/[^0-9a-z]/gi, '').slice(0, 4))}
-                  placeholder="Optional"
-                  maxLength={4}
-                  autoComplete="off"
-                />
                 <TextField
                   label="Statement cycle start"
                   type="date"
