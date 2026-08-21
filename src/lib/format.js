@@ -1,8 +1,5 @@
-import { BANKS } from '../../shared/cardCatalog.js'
-
 export {
   BANKS,
-  CARD_PRODUCTS,
   bankById,
   getProduct,
   productsForBank,
@@ -12,22 +9,16 @@ export {
   categoriesForCard,
   earnedByBucket,
   quoteCashback,
-  inferProductId,
-  inferBank,
 } from '../../shared/cardCatalog.js'
 
 export {
-  SHEET_ID,
-  SHEET_URL,
   cycleContaining,
   shiftCycle,
   inCycle,
-  cycleHeader,
   cycleLabel,
   rewardWindow,
   statementRows,
   todayISO,
-  normalizeStatementDay,
 } from '../../shared/cycle.js'
 
 export function inr(value) {
@@ -36,32 +27,6 @@ export function inr(value) {
     currency: 'INR',
     minimumFractionDigits: 2,
   }).format(Number(value) || 0)
-}
-
-export function monthKey(date) {
-  return String(date || '').slice(0, 7)
-}
-
-export function currentMonth() {
-  return new Date().toISOString().slice(0, 7)
-}
-
-export function shiftMonth(value, delta) {
-  const [year, month] = value.split('-').map(Number)
-  const next = new Date(year, month - 1 + delta, 1)
-  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`
-}
-
-export function monthLabel(value) {
-  const [year, month] = value.split('-').map(Number)
-  return new Date(year, month - 1, 1).toLocaleDateString('en-IN', {
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
-export function today() {
-  return new Date().toISOString().slice(0, 10)
 }
 
 export function brandOf(card) {
@@ -94,8 +59,4 @@ export async function readError(response) {
   } catch {
     return response.statusText || 'Request failed'
   }
-}
-
-export function bankOptions() {
-  return BANKS.map((bank) => ({ value: bank.id, label: bank.name }))
 }

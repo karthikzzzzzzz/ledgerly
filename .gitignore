@@ -11,9 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
-server/data/*.xlsx
-server/data/*.tmp
 server/data/*.json
+server/data/*.xlsx
 
 # Editor directories and files
 .vscode/*

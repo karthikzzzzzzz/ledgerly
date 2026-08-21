@@ -15,7 +15,6 @@ import {
   productsForBank,
   quoteCashback,
   rewardWindow,
-  today,
   todayISO,
 } from '../lib/format.js'
 
@@ -38,7 +37,7 @@ export function TransactionWizard({
   const [cardId, setCardId] = useState(cards[0]?.id || '')
   const [categoryId, setCategoryId] = useState('')
   const [amount, setAmount] = useState('')
-  const [date, setDate] = useState(today())
+  const [date, setDate] = useState(todayISO())
   const [note, setNote] = useState('')
   const [newCardOpen, setNewCardOpen] = useState(false)
   const [newBank, setNewBank] = useState('hdfc')

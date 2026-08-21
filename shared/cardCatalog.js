@@ -152,15 +152,12 @@ function capFor(product, bucket) {
 }
 
 export function earnedByBucket(transactions, cardId, start, end) {
-  const monthOnly = start && !end && /^\d{4}-\d{2}$/.test(String(start))
-  const from = monthOnly ? `${start}-01` : start
-  const to = monthOnly ? `${start}-32` : end
   const map = {}
   for (const row of transactions || []) {
     if (row.type !== 'cashback' || row.cardId !== cardId) continue
     const date = String(row.date || '')
-    if (from && date < from) continue
-    if (to && date >= to) continue
+    if (start && date < start) continue
+    if (end && date >= end) continue
     const bucket = row.bucket || 'accelerated'
     map[bucket] = Number(((map[bucket] || 0) + Number(row.amount || 0)).toFixed(2))
   }

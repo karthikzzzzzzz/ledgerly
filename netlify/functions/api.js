@@ -1,12 +1,7 @@
 import serverless from 'serverless-http'
 import { app, ensureStore } from '../../server/app.js'
 
-const handle = serverless(app, {
-  binary: [
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'application/octet-stream',
-  ],
-})
+const handle = serverless(app)
 
 export async function handler(event, context) {
   if (event.path && !event.path.startsWith('/api')) {

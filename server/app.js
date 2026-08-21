@@ -2,12 +2,9 @@ import express from 'express'
 import cors from 'cors'
 import {
   addCard,
-  addCategory,
   addTransaction,
   deleteCard,
-  deleteCategory,
   deleteTransaction,
-  exportCcExpenses,
   getState,
   initStore,
   updateCard,
@@ -45,10 +42,6 @@ app.patch('/api/cards/:id', asyncRoute(async (req, res) => {
   res.json(await updateCard(req.params.id, req.body || {}))
 }))
 
-app.post('/api/categories', asyncRoute(async (req, res) => {
-  res.status(201).json(await addCategory(req.body || {}))
-}))
-
 app.post('/api/transactions', asyncRoute(async (req, res) => {
   res.status(201).json(await addTransaction(req.body || {}))
 }))
@@ -59,17 +52,6 @@ app.delete('/api/transactions/:id', asyncRoute(async (req, res) => {
 
 app.delete('/api/cards/:id', asyncRoute(async (req, res) => {
   res.json(await deleteCard(req.params.id))
-}))
-
-app.delete('/api/categories/:id', asyncRoute(async (req, res) => {
-  res.json(await deleteCategory(req.params.id))
-}))
-
-app.get('/api/export', asyncRoute(async (_req, res) => {
-  const buffer = await exportCcExpenses()
-  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-  res.setHeader('Content-Disposition', 'attachment; filename="CC-Expenses.xlsx"')
-  res.send(Buffer.from(buffer))
 }))
 
 app.use((err, _req, res, _next) => {

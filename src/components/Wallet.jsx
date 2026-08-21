@@ -88,7 +88,7 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, busy }) {
             />
           )}
           <CycleFields start={cycleStart} end={cycleEnd} onStart={setCycleStart} onEnd={setCycleEnd} />
-          <p className="muted">This is not a calendar month. HSBC Live+ in your sheet is 22nd to 22nd.</p>
+          <p className="muted">This is the card’s statement cycle, not a calendar month. HSBC Live+ is typically 22nd to 22nd.</p>
           <button className="btn primary" type="submit" disabled={busy}>
             Save card
           </button>

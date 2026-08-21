@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs'
-import ExcelJS from 'exceljs'
 import {
   bankById,
   displayCardName,
@@ -11,10 +9,7 @@ import {
   quoteCashback,
 } from '../shared/cardCatalog.js'
 import { normalizeStatementDay, rewardWindow } from '../shared/cycle.js'
-import { DATA_DIR, readLedger, storageLabel, writeLedger } from './blobStore.js'
-import { ccExpensesBuffer } from './ccExpensesWorkbook.js'
-
-export const LEDGER_FILE = `${DATA_DIR}/ledger.xlsx`
+import { readLedger, storageLabel, writeLedger } from './blobStore.js'
 
 const DEFAULT_CARDS = [
   {
@@ -96,24 +91,6 @@ function normalizeCard(row) {
   }
 }
 
-function sheetToObjects(sheet) {
-  const rows = []
-  if (!sheet || sheet.rowCount < 2) return rows
-  const headers = (sheet.getRow(1).values || []).map((cell) =>
-    String(cell || '').trim(),
-  )
-  sheet.eachRow((row, index) => {
-    if (index === 1) return
-    const record = {}
-    headers.forEach((header, col) => {
-      if (!header || col === 0) return
-      record[header] = row.getCell(col).value
-    })
-    rows.push(record)
-  })
-  return rows
-}
-
 function readText(value) {
   if (value == null) return ''
   if (typeof value === 'object' && value.text) return String(value.text)
@@ -130,43 +107,6 @@ function readBool(value) {
   if (typeof value === 'boolean') return value
   const text = String(value || '').toLowerCase()
   return text === 'true' || text === '1' || text === 'yes'
-}
-
-async function loadFromDisk() {
-  const wb = new ExcelJS.Workbook()
-  await wb.xlsx.readFile(LEDGER_FILE)
-
-  const cards = sheetToObjects(wb.getWorksheet('Cards'))
-    .map(normalizeCard)
-    .filter((row) => row.id && row.name)
-
-  const categories = sheetToObjects(wb.getWorksheet('Categories')).map((row) => ({
-    id: readText(row.id),
-    name: readText(row.name),
-  })).filter((row) => row.id && row.name)
-
-  const transactions = sheetToObjects(wb.getWorksheet('Transactions')).map((row) => ({
-    id: readText(row.id),
-    date: readText(row.date).slice(0, 10),
-    cardId: readText(row.cardId),
-    cardName: readText(row.cardName),
-    category: readText(row.category),
-    categoryId: readText(row.categoryId) || null,
-    sheetLabel: readText(row.sheetLabel) || readText(row.category),
-    note: readText(row.note),
-    amount: readNumber(row.amount),
-    type: readText(row.type) === 'cashback' ? 'cashback' : 'expense',
-    cashbackRate: readNumber(row.cashbackRate),
-    bucket: readText(row.bucket) || null,
-    cashbackEligible: readBool(row.cashbackEligible),
-    relatedId: readText(row.relatedId) || null,
-  })).filter((row) => row.id)
-
-  state = {
-    cards: cards.length ? cards : clone(DEFAULT_CARDS),
-    categories: categories.length ? categories : clone(DEFAULT_CATEGORIES),
-    transactions,
-  }
 }
 
 async function persist() {
@@ -211,8 +151,6 @@ export async function initStore() {
   const saved = await readLedger()
   if (saved && (saved.cards?.length || saved.transactions?.length || saved.categories?.length)) {
     applySaved(saved)
-  } else if (existsSync(LEDGER_FILE)) {
-    await loadFromDisk()
   } else {
     state = {
       cards: clone(DEFAULT_CARDS),
@@ -224,14 +162,6 @@ export async function initStore() {
   if (!state.categories.length) state.categories = clone(DEFAULT_CATEGORIES)
   await persist()
   return getState()
-}
-
-export async function exportCcExpenses() {
-  if (process.env.NETLIFY) {
-    const saved = await readLedger()
-    if (saved) applySaved(saved)
-  }
-  return ccExpensesBuffer(state)
 }
 
 export function addCard({ name, last4, bank, productId, brand, statementDay, cycleStart, cycleEnd }) {
@@ -281,24 +211,6 @@ export function updateCard(id, patch) {
     if (patch.statementDay || patch.cycleStart) {
       card.statementDay = normalizeStatementDay(patch.statementDay || String(patch.cycleStart).slice(8, 10))
     }
-    await persist()
-    return getState()
-  })
-}
-
-export function addCategory({ name }) {
-  return serialize(async () => {
-    const trimmed = String(name || '').trim()
-    if (!trimmed) throw Object.assign(new Error('Category name is required'), { status: 400 })
-    const exists = state.categories.some(
-      (cat) => cat.name.toLowerCase() === trimmed.toLowerCase(),
-    )
-    if (exists) throw Object.assign(new Error('That category already exists'), { status: 409 })
-
-    state.categories.push({
-      id: `cat-${crypto.randomUUID()}`,
-      name: trimmed,
-    })
     await persist()
     return getState()
   })
@@ -397,20 +309,6 @@ export function deleteCard(id) {
       throw Object.assign(new Error('Remove this card’s transactions first'), { status: 409 })
     }
     state.cards = state.cards.filter((item) => item.id !== id)
-    await persist()
-    return getState()
-  })
-}
-
-export function deleteCategory(id) {
-  return serialize(async () => {
-    const category = state.categories.find((item) => item.id === id)
-    if (!category) throw Object.assign(new Error('Category not found'), { status: 404 })
-    const inUse = state.transactions.some((row) => row.category === category.name)
-    if (inUse) {
-      throw Object.assign(new Error('This category is used on a transaction'), { status: 409 })
-    }
-    state.categories = state.categories.filter((item) => item.id !== id)
     await persist()
     return getState()
   })

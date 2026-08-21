@@ -10,6 +10,7 @@ import { Ledger } from './components/Ledger.jsx'
 import { StatementTable } from './components/StatementTable.jsx'
 import { TransactionWizard } from './components/TransactionWizard.jsx'
 import { Wallet } from './components/Wallet.jsx'
+import { downloadCcExpenses } from './lib/downloadExcel.js'
 import {
   brandOf,
   cycleContaining,
@@ -29,6 +30,7 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
+  const [downloading, setDownloading] = useState(false)
 
   useEffect(() => {
     api
@@ -102,6 +104,26 @@ export default function App() {
     }
   }
 
+  async function handleDownloadExcel() {
+    setDownloading(true)
+    setError('')
+    try {
+      let payload = data
+      try {
+        payload = await api.load()
+        setData(payload)
+      } catch {
+        // Use the ledger already on screen if the API is unreachable.
+      }
+      await downloadCcExpenses(payload)
+      setToast('Excel downloaded')
+    } catch (err) {
+      setError(err.message || 'Could not create Excel file')
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="boot">
@@ -135,7 +157,11 @@ export default function App() {
   return (
     <div className="app">
       <div className="shell">
-        <Header onNew={() => setView('wizard')} />
+        <Header
+          onNew={() => setView('wizard')}
+          onDownload={handleDownloadExcel}
+          downloading={downloading}
+        />
 
         <section className="hero">
           <div>

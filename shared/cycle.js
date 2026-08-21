@@ -1,15 +1,12 @@
-export const SHEET_ID = '1UF5ezBfMOcKKGmPX0wA2m7FG4HXHD-HdVixfuxaRf1o'
-export const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?usp=sharing`
-
 function pad(n) {
   return String(n).padStart(2, '0')
 }
 
-export function toISO(year, month, day) {
+function toISO(year, month, day) {
   return `${year}-${pad(month)}-${pad(day)}`
 }
 
-export function parseISO(iso) {
+function parseISO(iso) {
   const [year, month, day] = String(iso || '').split('-').map(Number)
   return { year, month, day }
 }
@@ -71,13 +68,13 @@ export function inCycle(iso, start, end) {
   return date >= start && date < end
 }
 
-export function formatSlash(iso) {
+function formatSlash(iso) {
   const { year, month, day } = parseISO(iso)
   if (!year) return ''
   return `${pad(day)}/${pad(month)}/${String(year).slice(-2)}`
 }
 
-export function bankHeaderName(bank) {
+function bankHeaderName(bank) {
   if (bank === 'hsbc') return 'Hsbc'
   if (bank === 'hdfc') return 'Hdfc'
   return 'Card'
@@ -91,22 +88,7 @@ export function cycleLabel(cycle) {
   return `${formatSlash(cycle.start)} – ${formatSlash(cycle.end)}`
 }
 
-export function parseCycleHeader(text) {
-  const match = String(text || '').trim().match(/^(\d{2}\/\d{2}\/\d{2})-(\d{2}\/\d{2}\/\d{2})\((.+)\)$/)
-  if (!match) return null
-  return {
-    start: slashToISO(match[1]),
-    end: slashToISO(match[2]),
-    bank: match[3],
-  }
-}
-
-function slashToISO(value) {
-  const [day, month, year] = value.split('/')
-  return `20${year}-${month}-${day}`
-}
-
-export function calendarMonthWindow(iso) {
+function calendarMonthWindow(iso) {
   const { year, month } = parseISO(iso)
   const start = toISO(year, month, 1)
   const next = addMonthsClamped(year, month, 1, 1)

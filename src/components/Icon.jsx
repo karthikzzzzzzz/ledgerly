@@ -61,13 +61,6 @@ export function Icon({ name, size = 18 }) {
           <path d="M3 10h18" />
         </svg>
       )
-    case 'tag':
-      return (
-        <svg {...common} width={size - 2} height={size - 2}>
-          <path d="M20 13.5 12.5 21a2 2 0 0 1-2.8 0L3 14.3V8h6.3L20 13.5Z" />
-          <circle cx="8.2" cy="10.2" r="1" fill="currentColor" stroke="none" />
-        </svg>
-      )
     case 'chip':
       return (
         <svg width={size} height={size * 0.75} viewBox="0 0 28 21" fill="none" aria-hidden>

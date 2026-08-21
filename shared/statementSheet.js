@@ -4,7 +4,6 @@ export function expenseGrid(state) {
   const cards = state.cards || []
   const grid = []
   const merges = []
-  const headerRows = []
   const columnRows = []
 
   function cell(row, col, value) {
@@ -27,7 +26,6 @@ export function expenseGrid(state) {
         startCol: col + 1,
         endCol: col + 3,
       })
-      headerRows.push({ row, col })
       row += 1
       cell(row, col, 'Cashback')
       cell(row, col + 1, 'Category')
@@ -53,5 +51,5 @@ export function expenseGrid(state) {
     while (next.length < width) next.push('')
     return next
   })
-  return { grid: normalized, merges, headerRows, columnRows, width }
+  return { grid: normalized, merges, columnRows, width }
 }
