@@ -1,5 +1,5 @@
 import { displayCardName, getProduct } from './format.js'
-import { knownCardProfile, publicCardId } from '../../shared/nicknames.js'
+import { isCatalogBank, knownCardProfile } from '../../shared/nicknames.js'
 
 const KEY = 'ledgerly.card-profiles'
 
@@ -23,7 +23,7 @@ function profileFrom(card) {
   const known = knownCardProfile(card.id)
   const productId = card.productId || known?.productId
   const product = getProduct(productId)
-  const bank = product?.bank || (card.bank === 'hdfc' || card.bank === 'hsbc' ? card.bank : known?.bank)
+  const bank = product?.bank || (isCatalogBank(card.bank) ? card.bank : known?.bank)
   if (!productId) return null
   return {
     productId,
@@ -50,13 +50,6 @@ export function applyDataProfiles(data) {
   if (!data) return data
   const all = readProfiles()
   let dirty = false
-  for (const oldId of Object.keys(all)) {
-    const nextId = publicCardId(oldId)
-    if (nextId !== oldId && !all[nextId] && (data.cards || []).some((card) => card.id === nextId)) {
-      all[nextId] = all[oldId]
-      dirty = true
-    }
-  }
   const cards = (data.cards || []).map((card) => {
     const incoming = profileFrom(card)
     if (incoming && (!all[card.id] || all[card.id].productId !== incoming.productId)) {

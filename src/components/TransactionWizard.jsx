@@ -3,16 +3,20 @@ import { Icon } from './Icon.jsx'
 import { SelectField, TextField } from './Field.jsx'
 import {
   BANKS,
+  bankSelectOptions,
   brandOf,
   categoriesForCard,
   cycleContaining,
   cycleLabel,
+  displayBankName,
   displayCardName,
+  displayProductName,
   earnedByBucket,
   getProduct,
   groupCategories,
   inr,
   percentLabel,
+  productSelectOptions,
   productsForBank,
   quoteCashback,
   rewardWindow,
@@ -41,8 +45,8 @@ export function TransactionWizard({
   const [date, setDate] = useState(todayISO())
   const [note, setNote] = useState('')
   const [newCardOpen, setNewCardOpen] = useState(false)
-  const [newBank, setNewBank] = useState('hdfc')
-  const [newProductId, setNewProductId] = useState('millennia')
+  const [newBank, setNewBank] = useState('hubbybank')
+  const [newProductId, setNewProductId] = useState('millenyeah')
   const [newName, setNewName] = useState('')
   const [cycleStart, setCycleStart] = useState(() => cycleContaining(22, todayISO()).start)
   const [cycleEnd, setCycleEnd] = useState(() => cycleContaining(22, todayISO()).end)
@@ -64,12 +68,8 @@ export function TransactionWizard({
     earned,
   })
 
-  const bankOptions = BANKS.map((bank) => ({ value: bank.id, label: bank.name }))
-  const productOptions = productsForBank(newBank).map((item) => ({
-    value: item.id,
-    label: item.name,
-    hint: item.blurb,
-  }))
+  const bankOptions = bankSelectOptions()
+  const productOptions = productSelectOptions(newBank)
   const customProduct = getProduct(newProductId)?.custom
 
   const cardSubtitle = useMemo(() => {
@@ -170,7 +170,7 @@ export function TransactionWizard({
             <p className="eyebrow">Step 1 · Bank & card</p>
             <h1>Which card did you spend on?</h1>
             <p className="lede">
-              Choose HDFC Millennia or HSBC Live+ and the cashback categories lock in automatically.
+              Choose a hubbybank or hatsunbank card and the cashback categories lock in automatically.
             </p>
             <div className="choice-grid cards">
               {cards.map((item) => {
@@ -188,8 +188,8 @@ export function TransactionWizard({
                     <span className="chip">
                       <Icon name="chip" size={22} />
                     </span>
-                    <small>{itemProduct ? `${item.bank === 'hdfc' ? 'HDFC' : item.bank === 'hsbc' ? 'HSBC' : 'Card'}` : 'Card'}</small>
-                    <strong>{itemProduct?.name || item.name || 'Credit card'}</strong>
+                    <small>{displayBankName(item.bank)}</small>
+                    <strong>{itemProduct ? displayProductName(itemProduct) : (item.name || 'Credit card')}</strong>
                     <span>{cycleLabel(cycleContaining(item.statementDay || 1, todayISO()))}</span>
                   </button>
                 )
@@ -207,7 +207,11 @@ export function TransactionWizard({
                   onChange={(next) => {
                     setNewBank(next)
                     const first = productsForBank(next)[0]
-                    setNewProductId(first?.id || 'custom')
+                    setNewProductId(first?.id || 'wildcard')
+                    const day = BANKS.find((item) => item.id === next)?.cycleDay || 1
+                    const cycle = cycleContaining(day, todayISO())
+                    setCycleStart(cycle.start)
+                    setCycleEnd(cycle.end)
                   }}
                 />
                 <SelectField

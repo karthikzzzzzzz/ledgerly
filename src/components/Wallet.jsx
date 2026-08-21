@@ -1,21 +1,21 @@
 import { useState } from 'react'
 import { Icon } from './Icon.jsx'
 import { SelectField, TextField } from './Field.jsx'
-import { BANKS, brandOf, cycleLabel, cycleContaining, getProduct, productsForBank, todayISO } from '../lib/format.js'
-import { isRealBank } from '../../shared/nicknames.js'
+import { BANKS, brandOf, bankSelectOptions, cycleLabel, cycleContaining, displayBankName, displayProductName, getProduct, productSelectOptions, productsForBank, todayISO } from '../lib/format.js'
+import { isCatalogBank } from '../../shared/nicknames.js'
 
 function unusedCardStart(cards) {
   const owned = new Set((cards || []).map((card) => card.productId))
   for (const bank of BANKS) {
     const product = productsForBank(bank.id).find((item) => !item.custom && !owned.has(item.id))
     if (product) {
-      const day = bank.id === 'hsbc' ? 22 : 1
+      const day = bank.cycleDay || 1
       const cycle = cycleContaining(day, todayISO())
       return { bank: bank.id, productId: product.id, cycleStart: cycle.start, cycleEnd: cycle.end }
     }
   }
   const cycle = cycleContaining(1, todayISO())
-  return { bank: 'hdfc', productId: 'millennia', cycleStart: cycle.start, cycleEnd: cycle.end }
+  return { bank: 'hubbybank', productId: 'millenyeah', cycleStart: cycle.start, cycleEnd: cycle.end }
 }
 
 function CycleFields({ start, end, onStart, onEnd }) {
@@ -39,17 +39,13 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy
   const [editingId, setEditingId] = useState('')
 
   const product = getProduct(productId)
-  const productOptions = productsForBank(bank).map((item) => ({
-    value: item.id,
-    label: item.name,
-    hint: item.blurb,
-  }))
+  const productOptions = productSelectOptions(bank)
 
   function applyBank(next) {
     setBank(next)
     const first = productsForBank(next)[0]
-    setProductId(first?.id || 'custom')
-    const day = next === 'hsbc' ? 22 : 1
+    setProductId(first?.id || 'wildcard')
+    const day = BANKS.find((item) => item.id === next)?.cycleDay || 1
     const cycle = cycleContaining(day, todayISO())
     setCycleStart(cycle.start)
     setCycleEnd(cycle.end)
@@ -103,7 +99,7 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy
           <SelectField
             label="Bank"
             value={bank}
-            options={BANKS.map((item) => ({ value: item.id, label: item.name }))}
+            options={bankSelectOptions()}
             onChange={applyBank}
           />
           <SelectField
@@ -135,15 +131,11 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy
           const tone = brandOf(card)
           const item = getProduct(card.productId)
           const cycle = cycleContaining(card.statementDay || 1, todayISO())
-          const assignBank = isRealBank(card.bank) ? card.bank : ''
-          const assignOptions = (assignBank ? productsForBank(assignBank) : [
-            ...productsForBank('hdfc'),
-            ...productsForBank('hsbc'),
-          ]).map((entry) => ({
-            value: entry.id,
-            label: entry.name,
-            hint: entry.blurb,
-          }))
+          const assignBank = isCatalogBank(card.bank) ? card.bank : ''
+          const assignOptions = (assignBank ? productSelectOptions(assignBank) : [
+            ...productSelectOptions('hubbybank'),
+            ...productSelectOptions('hatsunbank'),
+          ])
           return (
             <article key={card.id} className={`plastic ${tone}`}>
               <div className="plastic-top">
@@ -159,14 +151,14 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy
                   <Icon name="x" />
                 </button>
               </div>
-              <p className="plastic-bank">{tone === 'other' ? 'Card' : tone.toUpperCase()}</p>
-              <p className="plastic-product">{item?.name || card.name || 'Credit card'}</p>
+              <p className="plastic-bank">{displayBankName(card.bank)}</p>
+              <p className="plastic-product">{item ? displayProductName(item) : (card.name || 'Credit card')}</p>
               <p className="plastic-pan">Cycle {cycleLabel(cycle)}</p>
               {!item && onAssignProduct && (
                 <SelectField
                   label="Credit card"
                   value=""
-                  placeholder="Choose Millennia or Live+"
+                  placeholder="Choose millenyeah or liveitup"
                   options={assignOptions}
                   onChange={(next) => onAssignProduct(card.id, next)}
                 />

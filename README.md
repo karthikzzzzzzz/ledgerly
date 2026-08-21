@@ -1,6 +1,6 @@
 # Ledgerly
 
-Credit-card spend tracker by **statement cycle**, with cashback for HDFC Millennia and HSBC Live+.
+Credit-card spend tracker by **statement cycle**, with cashback maps for hubbybank millenyeah and hatsunbank liveitup.
 
 Data is stored locally while you develop, and in **Netlify Blobs** after you deploy (Free plan, no extra bill). Download Excel anytime as Cashback / Category / Total Amount.
 

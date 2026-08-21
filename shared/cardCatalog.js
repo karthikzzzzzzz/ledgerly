@@ -1,7 +1,7 @@
 export const BANKS = [
-  { id: 'hdfc', name: 'HDFC Bank' },
-  { id: 'hsbc', name: 'HSBC' },
-  { id: 'other', name: 'Other bank' },
+  { id: 'hubbybank', name: 'hubbybank', cycleDay: 1 },
+  { id: 'hatsunbank', name: 'hatsunbank', cycleDay: 22 },
+  { id: 'otherbank', name: 'otherbank', cycleDay: 1 },
 ]
 
 const GENERIC_ZERO = [
@@ -13,46 +13,45 @@ const GENERIC_ZERO = [
   { id: 'other', name: 'Other', rate: 0, bucket: 'none', group: 'Your categories' },
 ]
 
-export const CARD_PRODUCTS = [
+const CARD_PRODUCTS = [
   {
-    id: 'millennia',
-    bank: 'hdfc',
-    name: 'Millennia',
+    id: 'millenyeah',
+    bank: 'hubbybank',
+    name: 'millenyeah',
     custom: false,
-    last4Default: 'C8DF',
+    calendarMonth: true,
     blurb: '5% on 10 partner brands, 1% on other eligible spends.',
     acceleratedCap: 1000,
     baseCap: 1000,
     categories: [
-      { id: 'amazon', name: 'Amazon', rate: 0.05, bucket: 'accelerated', group: '5% Millennia partners' },
-      { id: 'flipkart', name: 'Flipkart', rate: 0.05, bucket: 'accelerated', group: '5% Millennia partners' },
-      { id: 'myntra', name: 'Myntra', rate: 0.05, bucket: 'accelerated', group: '5% Millennia partners' },
-      { id: 'tata-cliq', name: 'Tata CLiQ', rate: 0.05, bucket: 'accelerated', group: '5% Millennia partners' },
-      { id: 'swiggy', name: 'Swiggy', rate: 0.05, bucket: 'accelerated', group: '5% Millennia partners' },
-      { id: 'zomato', name: 'Zomato', rate: 0.05, bucket: 'accelerated', group: '5% Millennia partners' },
-      { id: 'uber', name: 'Uber', rate: 0.05, bucket: 'accelerated', group: '5% Millennia partners' },
-      { id: 'bookmyshow', name: 'BookMyShow', rate: 0.05, bucket: 'accelerated', group: '5% Millennia partners' },
-      { id: 'sonyliv', name: 'Sony LIV', rate: 0.05, bucket: 'accelerated', group: '5% Millennia partners' },
-      { id: 'cultfit', name: 'Cult.fit', rate: 0.05, bucket: 'accelerated', group: '5% Millennia partners' },
+      { id: 'amazon', name: 'Amazon', rate: 0.05, bucket: 'accelerated', group: '5% millenyeah partners' },
+      { id: 'flipkart', name: 'Flipkart', rate: 0.05, bucket: 'accelerated', group: '5% millenyeah partners' },
+      { id: 'myntra', name: 'Myntra', rate: 0.05, bucket: 'accelerated', group: '5% millenyeah partners' },
+      { id: 'tata-cliq', name: 'Tata CLiQ', rate: 0.05, bucket: 'accelerated', group: '5% millenyeah partners' },
+      { id: 'swiggy', name: 'Swiggy', rate: 0.05, bucket: 'accelerated', group: '5% millenyeah partners' },
+      { id: 'zomato', name: 'Zomato', rate: 0.05, bucket: 'accelerated', group: '5% millenyeah partners' },
+      { id: 'uber', name: 'Uber', rate: 0.05, bucket: 'accelerated', group: '5% millenyeah partners' },
+      { id: 'bookmyshow', name: 'BookMyShow', rate: 0.05, bucket: 'accelerated', group: '5% millenyeah partners' },
+      { id: 'sonyliv', name: 'Sony LIV', rate: 0.05, bucket: 'accelerated', group: '5% millenyeah partners' },
+      { id: 'cultfit', name: 'Cult.fit', rate: 0.05, bucket: 'accelerated', group: '5% millenyeah partners' },
       { id: 'other-eligible', name: 'Other eligible spend', rate: 0.01, bucket: 'base', group: '1% other spends' },
       { id: 'fuel', name: 'Fuel', rate: 0, bucket: 'excluded', group: 'No cashback' },
     ],
   },
   {
-    id: 'live-plus',
-    bank: 'hsbc',
-    name: 'Live+',
+    id: 'liveitup',
+    bank: 'hatsunbank',
+    name: 'liveitup',
     custom: false,
-    last4Default: 'A4FB',
     blurb: '10% on dining, delivery, grocery, shopping and utilities. 1.5% on most other retail.',
     acceleratedCap: 1200,
     baseCap: null,
     categories: [
-      { id: 'dining', name: 'Dining', rate: 0.1, bucket: 'accelerated', group: '10% Live+ accelerated' },
-      { id: 'food-delivery', name: 'Food delivery', rate: 0.1, bucket: 'accelerated', group: '10% Live+ accelerated' },
-      { id: 'groceries', name: 'Groceries', rate: 0.1, bucket: 'accelerated', group: '10% Live+ accelerated' },
-      { id: 'shopping', name: 'Shopping', rate: 0.1, bucket: 'accelerated', group: '10% Live+ accelerated', hint: 'Not Amazon, Flipkart or Myntra' },
-      { id: 'utilities', name: 'Utilities', rate: 0.1, bucket: 'accelerated', group: '10% Live+ accelerated' },
+      { id: 'dining', name: 'Dining', rate: 0.1, bucket: 'accelerated', group: '10% liveitup accelerated' },
+      { id: 'food-delivery', name: 'Food delivery', rate: 0.1, bucket: 'accelerated', group: '10% liveitup accelerated' },
+      { id: 'groceries', name: 'Groceries', rate: 0.1, bucket: 'accelerated', group: '10% liveitup accelerated' },
+      { id: 'shopping', name: 'Shopping', rate: 0.1, bucket: 'accelerated', group: '10% liveitup accelerated', hint: 'Not Amazon, Flipkart or Myntra' },
+      { id: 'utilities', name: 'Utilities', rate: 0.1, bucket: 'accelerated', group: '10% liveitup accelerated' },
       { id: 'amazon-flipkart-myntra', name: 'Amazon / Flipkart / Myntra', rate: 0.015, bucket: 'base', group: '1.5% other retail' },
       { id: 'hotels', name: 'Hotels', rate: 0.015, bucket: 'base', group: '1.5% other retail' },
       { id: 'entertainment', name: 'Entertainment', rate: 0.015, bucket: 'base', group: '1.5% other retail' },
@@ -62,9 +61,9 @@ export const CARD_PRODUCTS = [
     ],
   },
   {
-    id: 'hdfc-other',
-    bank: 'hdfc',
-    name: 'Other HDFC card',
+    id: 'hubbyspare',
+    bank: 'hubbybank',
+    name: 'hubbyspare',
     custom: true,
     blurb: 'No auto cashback map. Pick a purpose and log the spend.',
     acceleratedCap: null,
@@ -72,9 +71,9 @@ export const CARD_PRODUCTS = [
     categories: GENERIC_ZERO,
   },
   {
-    id: 'hsbc-other',
-    bank: 'hsbc',
-    name: 'Other HSBC card',
+    id: 'hatsunspare',
+    bank: 'hatsunbank',
+    name: 'hatsunspare',
     custom: true,
     blurb: 'No auto cashback map. Pick a purpose and log the spend.',
     acceleratedCap: null,
@@ -82,9 +81,9 @@ export const CARD_PRODUCTS = [
     categories: GENERIC_ZERO,
   },
   {
-    id: 'custom',
-    bank: 'other',
-    name: 'Custom card',
+    id: 'wildcard',
+    bank: 'otherbank',
+    name: 'wildcard',
     custom: true,
     blurb: 'Your own issuer. Categories stay manual.',
     acceleratedCap: null,
@@ -97,6 +96,14 @@ export function bankById(id) {
   return BANKS.find((bank) => bank.id === id) || BANKS[2]
 }
 
+export function displayBankName(bank) {
+  return bankById(bank).name
+}
+
+export function bankSelectOptions() {
+  return BANKS.map((bank) => ({ value: bank.id, label: bank.name }))
+}
+
 export function getProduct(id) {
   return CARD_PRODUCTS.find((product) => product.id === id) || null
 }
@@ -105,9 +112,25 @@ export function productsForBank(bankId) {
   return CARD_PRODUCTS.filter((product) => product.bank === bankId)
 }
 
+export function displayProductName(productOrId) {
+  const product = typeof productOrId === 'string'
+    ? getProduct(productOrId)
+    : getProduct(productOrId?.id) || productOrId
+  return product?.name || 'Card'
+}
+
+export function productSelectOptions(bankId) {
+  return productsForBank(bankId).map((item) => ({
+    value: item.id,
+    label: displayProductName(item),
+    hint: item.blurb,
+  }))
+}
+
 export function displayCardName(card) {
   const product = getProduct(card?.productId)
-  if (product && !product.custom) return `${bankById(product.bank).name.replace(' Bank', '')} ${product.name}`
+  if (product && !product.custom) return `${displayBankName(product.bank)} ${displayProductName(product)}`
+  if (product?.custom) return card?.name || displayProductName(product)
   return card?.name || 'Card'
 }
 
@@ -200,24 +223,19 @@ export function quoteCashback({ productId, categoryId, amount, earned = {} }) {
   }
 }
 
-export function inferProductId({ bank, name, productId, id }) {
+export function inferProductId({ name, productId }) {
   if (productId && getProduct(productId)) return productId
-  const n = String(name || '').trim().toLowerCase()
-  const key = `${id || ''} ${bank || ''} ${n}`
-  if (id === 'card-hsbc' || n === 'hsbc' || n.includes('live')) return 'live-plus'
-  if (id === 'card-hdfc' || n === 'hdfc' || n.includes('millennia')) return 'millennia'
-  if (key.includes('hsbc')) return 'hsbc-other'
-  if (key.includes('hdfc')) return 'hdfc-other'
-  return 'custom'
+  const fromName = getProduct(String(name || '').trim().toLowerCase())
+  if (fromName) return fromName.id
+  return 'wildcard'
 }
 
 export function inferBank({ bank, brand, name, productId }) {
-  if (bank === 'hdfc' || bank === 'hsbc' || bank === 'other') return bank
-  if (brand === 'hdfc' || brand === 'hsbc') return brand
+  if (BANKS.some((item) => item.id === bank)) return bank
+  if (BANKS.some((item) => item.id === brand)) return brand
   const product = getProduct(productId)
   if (product) return product.bank
-  const hay = String(name || '').toLowerCase()
-  if (hay.includes('hsbc')) return 'hsbc'
-  if (hay.includes('hdfc')) return 'hdfc'
-  return 'other'
+  const fromName = BANKS.find((item) => item.id === String(name || '').trim().toLowerCase())
+  if (fromName) return fromName.id
+  return 'otherbank'
 }

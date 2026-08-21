@@ -1,4 +1,4 @@
-import { getProduct, groupCategories, percentLabel } from '../lib/format.js'
+import { displayCardName, getProduct, groupCategories, percentLabel } from '../lib/format.js'
 
 export function Categories({ cards }) {
   const programs = cards
@@ -14,12 +14,12 @@ export function Categories({ cards }) {
         </div>
       </div>
       {programs.length === 0 ? (
-        <p className="muted">Add HDFC Millennia or HSBC Live+ and their categories appear here.</p>
+        <p className="muted">Add a hubbybank millenyeah or hatsunbank liveitup card and their categories appear here.</p>
       ) : (
         programs.map(({ card, product }) => (
           <div className="program" key={card.id}>
             <div className="program-head">
-              <strong>{card.name}</strong>
+              <strong>{displayCardName(card)}</strong>
               <span>{product.blurb}</span>
             </div>
             {groupCategories(product.categories).map((group) => (

@@ -4,7 +4,7 @@ import path from 'node:path'
 
 const DATA_DIR = path.join(process.env.LAMBDA_TASK_ROOT || process.cwd(), 'server', 'data')
 const TMP_DIR = '/tmp/ledgerly'
-export const JSON_FILE = path.join(process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME ? TMP_DIR : DATA_DIR, 'ledger.json')
+const JSON_FILE = path.join(process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME ? TMP_DIR : DATA_DIR, 'ledger.json')
 const BLOB_KEY = 'state'
 
 let lambdaEvent

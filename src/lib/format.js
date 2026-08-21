@@ -1,9 +1,12 @@
 export {
   BANKS,
-  bankById,
-  getProduct,
-  productsForBank,
+  bankSelectOptions,
+  displayBankName,
   displayCardName,
+  displayProductName,
+  getProduct,
+  productSelectOptions,
+  productsForBank,
   percentLabel,
   groupCategories,
   categoriesForCard,
@@ -16,7 +19,6 @@ export {
   shiftCycle,
   inCycle,
   cycleLabel,
-  categoryLabel,
   rewardWindow,
   statementRows,
   todayISO,
@@ -31,12 +33,10 @@ export function inr(value) {
 }
 
 export function brandOf(card) {
-  if (!card) return 'other'
-  if (card.bank === 'hdfc' || card.bank === 'hsbc') return card.bank
-  if (card.brand === 'hdfc' || card.brand === 'hsbc') return card.brand
-  if (/hsbc/i.test(card.name || '')) return 'hsbc'
-  if (/hdfc/i.test(card.name || '')) return 'hdfc'
-  return 'other'
+  if (!card) return 'otherbank'
+  if (card.bank === 'hubbybank' || card.bank === 'hatsunbank') return card.bank
+  if (card.brand === 'hubbybank' || card.brand === 'hatsunbank') return card.brand
+  return 'otherbank'
 }
 
 const PALETTE = ['#3d7eff', '#f59e0b', '#34d399', '#a78bfa', '#fb7185', '#38bdf8']
@@ -48,16 +48,7 @@ export function colorFor(label, index = 0) {
   if (key.includes('shop') || key.includes('amazon') || key.includes('flipkart') || key.includes('myntra')) return '#a78bfa'
   if (key.includes('bill') || key.includes('utilit')) return '#34d399'
   if (key.includes('entertain') || key.includes('bookmy') || key.includes('sony')) return '#fb7185'
-  if (key.includes('hdfc') || key.includes('millennia')) return '#3d7eff'
-  if (key.includes('hsbc') || key.includes('live')) return '#e11d48'
+  if (key.includes('hubbybank') || key.includes('millenyeah')) return '#3d7eff'
+  if (key.includes('hatsunbank') || key.includes('liveitup')) return '#e11d48'
   return PALETTE[index % PALETTE.length]
-}
-
-export async function readError(response) {
-  try {
-    const body = await response.json()
-    return body.error || response.statusText
-  } catch {
-    return response.statusText || 'Request failed'
-  }
 }

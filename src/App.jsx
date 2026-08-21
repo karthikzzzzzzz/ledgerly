@@ -16,6 +16,7 @@ import {
   brandOf,
   cycleContaining,
   cycleLabel,
+  displayBankName,
   displayCardName,
   getProduct,
   inCycle,
@@ -183,7 +184,7 @@ export default function App() {
               options={data.cards.map((item) => ({
                 value: item.id,
                 label: displayCardName(item),
-                hint: item.bank === 'hdfc' ? 'HDFC' : item.bank === 'hsbc' ? 'HSBC' : 'Card',
+                hint: displayBankName(item.bank),
               }))}
               onChange={(next) => {
                 setCardId(next)

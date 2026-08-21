@@ -1,3 +1,5 @@
+import { getProduct } from './cardCatalog.js'
+
 function pad(n) {
   return String(n).padStart(2, '0')
 }
@@ -75,9 +77,7 @@ function formatSlash(iso) {
 }
 
 function bankHeaderName(bank) {
-  if (bank === 'hsbc') return 'Hsbc'
-  if (bank === 'hdfc') return 'Hdfc'
-  return 'Card'
+  return String(bank || 'Card')
 }
 
 export function cycleHeader(cycle, bank) {
@@ -96,7 +96,7 @@ function calendarMonthWindow(iso) {
 }
 
 export function rewardWindow(card, iso) {
-  if (card?.productId === 'millennia') return calendarMonthWindow(iso)
+  if (getProduct(card?.productId)?.calendarMonth) return calendarMonthWindow(iso)
   return cycleContaining(card?.statementDay || 1, iso)
 }
 

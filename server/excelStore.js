@@ -1,4 +1,5 @@
 import {
+  bankById,
   earnedByBucket,
   getProduct,
   inferBank,
@@ -9,8 +10,8 @@ import {
 import {
   bankNickname,
   cardNickname,
-  isRealBank,
-  looksSensitive,
+  isCatalogBank,
+  knownCardProfile,
   publicCardId,
   scrubSensitiveText,
 } from '../shared/nicknames.js'
@@ -29,21 +30,16 @@ let state = { cards: [], categories: [], transactions: [] }
 let chain = Promise.resolve()
 
 function serialize(fn) {
-  const run = chain.then(async () => {
+  const run = async () => {
     if (process.env.NETLIFY) {
       const saved = await readLedger()
       if (saved) applySaved(saved)
     }
     return fn()
-  }, async () => {
-    if (process.env.NETLIFY) {
-      const saved = await readLedger()
-      if (saved) applySaved(saved)
-    }
-    return fn()
-  })
-  chain = run.catch(() => {})
-  return run
+  }
+  const next = chain.then(run, run)
+  chain = next.catch(() => {})
+  return next
 }
 
 function storageMeta() {
@@ -55,13 +51,17 @@ function clone(value) {
 }
 
 function storedNameFor(id, name) {
-  if (!name || looksSensitive(name)) return cardNickname(id)
+  const product = getProduct(knownCardProfile(id)?.productId)
+  if (product?.name && !product.custom) return product.name
+  if (!name) return cardNickname(id)
   return name
 }
 
 function storedBankFor(id, bank) {
-  if (!bank || isRealBank(bank) || looksSensitive(bank)) return bankNickname(id)
-  return bank
+  const known = knownCardProfile(id)?.bank
+  if (isCatalogBank(bank)) return bank
+  if (known) return known
+  return bankNickname(bank || 'otherbank')
 }
 
 function toStoredCard(card) {
@@ -92,15 +92,9 @@ function ledgerNeedsScrub(saved = state) {
     card.productId
     || card.last4
     || card.brand
-    || looksSensitive(card.id)
-    || looksSensitive(card.name)
-    || looksSensitive(card.bank)
-    || isRealBank(card.bank)
-  )) || transactions.some((row) => (
-    looksSensitive(row.cardId)
-    || looksSensitive(row.cardName)
-    || looksSensitive(row.note)
-  ))
+    || (card.bank && !isCatalogBank(card.bank))
+    || (knownCardProfile(card.id) && card.name !== getProduct(knownCardProfile(card.id)?.productId)?.name)
+  )) || transactions.some((row) => !row.cardName)
 }
 
 function readText(value) {
@@ -235,7 +229,7 @@ export async function refreshState() {
 export function addCard({ name, bank, productId, brand, statementDay, cycleStart, cycleEnd }) {
   return serialize(async () => {
     const resolvedBank = inferBank({ bank, brand, name, productId })
-    const resolvedProduct = inferProductId({ bank: resolvedBank, name, productId })
+    const resolvedProduct = inferProductId({ name, productId })
     const product = getProduct(resolvedProduct)
     const trimmed = String(name || '').trim()
 
@@ -245,16 +239,16 @@ export function addCard({ name, bank, productId, brand, statementDay, cycleStart
 
     const dayFromDates = cycleStart ? Number(String(cycleStart).slice(8, 10)) : null
     const resolvedDay = normalizeStatementDay(
-      statementDay || dayFromDates || (resolvedBank === 'hsbc' ? 22 : 1),
+      statementDay || dayFromDates || bankById(resolvedBank).cycleDay || 1,
     )
     if (!cycleStart || !cycleEnd) {
       throw Object.assign(new Error('Enter this card’s statement cycle start and end dates'), { status: 400 })
     }
 
     const id = publicCardId(`card-${crypto.randomUUID()}`)
-    const storedName = product?.custom && trimmed && !looksSensitive(trimmed)
+    const storedName = product?.custom && trimmed
       ? trimmed
-      : cardNickname(id)
+      : (product?.name || cardNickname(id))
 
     if (product?.custom && state.cards.some((card) => card.name.toLowerCase() === storedName.toLowerCase())) {
       throw Object.assign(new Error('That card is already in your wallet'), { status: 409 })
@@ -263,7 +257,7 @@ export function addCard({ name, bank, productId, brand, statementDay, cycleStart
     state.cards.push({
       id,
       name: storedName,
-      bank: bankNickname(id),
+      bank: bankNickname(resolvedBank),
       statementDay: resolvedDay,
     })
     await persist()
