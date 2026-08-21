@@ -1,0 +1,54 @@
+import { existsSync } from 'node:fs'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+export const DATA_DIR = path.join(__dirname, 'data')
+export const JSON_FILE = path.join(DATA_DIR, 'ledger.json')
+const BLOB_KEY = 'state'
+
+function useNetlifyBlobs() {
+  return Boolean(
+    process.env.NETLIFY
+    || process.env.NETLIFY_DEV
+    || process.env.NETLIFY_BLOBS_CONTEXT
+    || process.env.BLOBS_TOKEN,
+  )
+}
+
+export function storageLabel() {
+  return useNetlifyBlobs() ? 'netlify-blobs' : 'local'
+}
+
+async function blobStore() {
+  const { getStore } = await import('@netlify/blobs')
+  return getStore('ledgerly')
+}
+
+export async function readLedger() {
+  if (useNetlifyBlobs()) {
+    try {
+      const store = await blobStore()
+      return await store.get(BLOB_KEY, { type: 'json' })
+    } catch {
+      return null
+    }
+  }
+  if (!existsSync(JSON_FILE)) return null
+  try {
+    return JSON.parse(await readFile(JSON_FILE, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+export async function writeLedger(data) {
+  if (useNetlifyBlobs()) {
+    const store = await blobStore()
+    await store.setJSON(BLOB_KEY, data)
+    return
+  }
+  await mkdir(DATA_DIR, { recursive: true })
+  await writeFile(JSON_FILE, JSON.stringify(data, null, 2))
+}
