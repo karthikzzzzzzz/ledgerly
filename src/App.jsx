@@ -73,7 +73,7 @@ export default function App() {
 
   const byCategory = Object.values(
     expenses.reduce((acc, row) => {
-      const label = row.sheetLabel || row.category
+      const label = row.category || row.sheetLabel || 'Other'
       acc[label] = acc[label] || { label, value: 0 }
       acc[label].value += row.amount
       return acc

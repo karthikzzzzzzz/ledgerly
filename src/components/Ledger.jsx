@@ -4,7 +4,7 @@ import { CategoryFilter } from './CategoryFilter.jsx'
 import { inr } from '../lib/format.js'
 
 function categoryLabel(row) {
-  return row.sheetLabel || row.category || 'Other'
+  return row.category || 'Other'
 }
 
 function formatDate(value) {
@@ -95,7 +95,7 @@ export function Ledger({ rows, onDelete }) {
                   <td data-label="Date">{formatDate(row.date)}</td>
                   <td data-label="Card">{row.cardName}</td>
                   <td data-label="Category">
-                    <span className="cat-chip">{categoryLabel(row)}</span>
+                    <span className="cat-chip">{row.sheetLabel || row.category || 'Other'}</span>
                   </td>
                   <td className="note" data-label="Note">{row.note || '—'}</td>
                   <td className="amount cashback" data-label="Cashback">{inr(claimFor(rows, row))}</td>
