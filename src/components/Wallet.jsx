@@ -115,7 +115,6 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy
             onStart={setCycleStart}
             onEnd={setCycleEnd}
           />
-          <p className="muted">Netlify stores nicknames only. Bank and card type stay on this device.</p>
           <button className="btn primary" type="submit" disabled={busy}>
             Save card
           </button>

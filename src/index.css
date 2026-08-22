@@ -759,14 +759,10 @@ select:focus {
   position: fixed;
   inset: 0;
   background: rgba(5, 6, 10, 0.45);
-  z-index: 40;
+  z-index: 200;
 }
 
 .select-menu {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 8px);
   margin: 0;
   padding: 8px;
   list-style: none;
@@ -774,9 +770,15 @@ select:focus {
   border: 1px solid var(--line-strong);
   background: #12151e;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  z-index: 50;
-  max-height: 320px;
+  z-index: 210;
   overflow: auto;
+}
+
+.select-menu-sheet {
+  border-bottom-left-radius: 22px;
+  border-bottom-right-radius: 22px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.5);
 }
 
 .select-empty {
@@ -1465,15 +1467,6 @@ td {
     width: auto;
     bottom: calc(16px + env(safe-area-inset-bottom));
     text-align: center;
-  }
-
-  .select-menu {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    top: auto;
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    max-height: min(70vh, 420px);
   }
 
   .sheet-card {

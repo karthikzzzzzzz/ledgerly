@@ -1,5 +1,63 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from './Icon.jsx'
+
+const MENU_MAX_HEIGHT = 320
+
+function menuPosition(trigger) {
+  if (!trigger) return { sheet: false, style: {} }
+
+  const rect = trigger.getBoundingClientRect()
+  const sheet = window.innerWidth <= 980
+
+  if (sheet) {
+    return {
+      sheet: true,
+      style: {
+        position: 'fixed',
+        left: 12,
+        right: 12,
+        top: 'auto',
+        bottom: 'calc(12px + env(safe-area-inset-bottom))',
+        width: 'auto',
+        maxHeight: 'min(70vh, 420px)',
+      },
+    }
+  }
+
+  const spaceBelow = window.innerHeight - rect.bottom
+  const openUp = spaceBelow < MENU_MAX_HEIGHT + 16 && rect.top > spaceBelow
+  const maxHeight = Math.min(
+    MENU_MAX_HEIGHT,
+    openUp ? rect.top - 16 : spaceBelow - 16,
+  )
+
+  if (openUp) {
+    return {
+      sheet: false,
+      style: {
+        position: 'fixed',
+        left: rect.left,
+        width: rect.width,
+        top: 'auto',
+        bottom: window.innerHeight - rect.top + 8,
+        maxHeight,
+      },
+    }
+  }
+
+  return {
+    sheet: false,
+    style: {
+      position: 'fixed',
+      left: rect.left,
+      width: rect.width,
+      top: rect.bottom + 8,
+      bottom: 'auto',
+      maxHeight,
+    },
+  }
+}
 
 export function SelectField({
   label,
@@ -10,10 +68,33 @@ export function SelectField({
   disabled = false,
 }) {
   const [open, setOpen] = useState(false)
+  const [menuStyle, setMenuStyle] = useState({})
+  const [sheetMenu, setSheetMenu] = useState(false)
   const menuRef = useRef(null)
   const triggerRef = useRef(null)
   const labelId = useId()
   const selected = options.find((option) => option.value === value)
+
+  function closeMenu() {
+    setOpen(false)
+  }
+
+  function updateMenuPosition() {
+    const next = menuPosition(triggerRef.current)
+    setSheetMenu(next.sheet)
+    setMenuStyle(next.style)
+  }
+
+  useLayoutEffect(() => {
+    if (!open) return undefined
+    updateMenuPosition()
+    window.addEventListener('resize', updateMenuPosition)
+    window.addEventListener('scroll', updateMenuPosition, true)
+    return () => {
+      window.removeEventListener('resize', updateMenuPosition)
+      window.removeEventListener('scroll', updateMenuPosition, true)
+    }
+  }, [open, options.length])
 
   useEffect(() => {
     if (!open) return undefined
@@ -21,11 +102,11 @@ export function SelectField({
     function onPointer(event) {
       const target = event.target
       if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) return
-      setOpen(false)
+      closeMenu()
     }
 
     function onKey(event) {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') closeMenu()
     }
 
     document.addEventListener('pointerdown', onPointer, true)
@@ -35,6 +116,50 @@ export function SelectField({
       document.removeEventListener('keydown', onKey)
     }
   }, [open])
+
+  useEffect(() => {
+    if (!open || !sheetMenu) return undefined
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [open, sheetMenu])
+
+  const menu = open ? (
+    <>
+      <div className="select-backdrop" aria-hidden onClick={closeMenu} />
+      <ul
+        className={`select-menu ${sheetMenu ? 'select-menu-sheet' : ''}`}
+        style={menuStyle}
+        role="listbox"
+        ref={menuRef}
+      >
+        {options.length === 0 ? (
+          <li className="select-empty">No options</li>
+        ) : (
+          options.map((option) => (
+            <li key={option.value} role="option" aria-selected={option.value === value}>
+              <button
+                type="button"
+                className={option.value === value ? 'selected' : ''}
+                onClick={() => {
+                  onChange(option.value)
+                  closeMenu()
+                }}
+              >
+                <span className="select-option">
+                  <strong>{option.label}</strong>
+                  {option.hint && <small>{option.hint}</small>}
+                </span>
+                {option.value === value && <Icon name="check" size={16} />}
+              </button>
+            </li>
+          ))
+        )}
+      </ul>
+    </>
+  ) : null
 
   return (
     <div className={`field select-field ${open ? 'open' : ''} ${disabled ? 'disabled' : ''}`}>
@@ -61,33 +186,7 @@ export function SelectField({
           <Icon name="chevron" size={16} />
         </span>
       </button>
-      {open && <div className="select-backdrop" />}
-      {open && (
-        <ul className="select-menu" role="listbox" ref={menuRef}>
-          {options.length === 0 ? (
-            <li className="select-empty">No options</li>
-          ) : (
-            options.map((option) => (
-              <li key={option.value} role="option" aria-selected={option.value === value}>
-                <button
-                  type="button"
-                  className={option.value === value ? 'selected' : ''}
-                  onClick={() => {
-                    onChange(option.value)
-                    setOpen(false)
-                  }}
-                >
-                  <span className="select-option">
-                    <strong>{option.label}</strong>
-                    {option.hint && <small>{option.hint}</small>}
-                  </span>
-                  {option.value === value && <Icon name="check" size={16} />}
-                </button>
-              </li>
-            ))
-          )}
-        </ul>
-      )}
+      {menu && createPortal(menu, document.body)}
     </div>
   )
 }
