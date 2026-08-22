@@ -1,5 +1,11 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Icon } from './Icon.jsx'
+import { CategoryFilter } from './CategoryFilter.jsx'
 import { inr } from '../lib/format.js'
+
+function categoryLabel(row) {
+  return row.sheetLabel || row.category || 'Other'
+}
 
 function formatDate(value) {
   if (!value) return '—'
@@ -18,6 +24,28 @@ function claimFor(rows, expense) {
 
 export function Ledger({ rows, onDelete }) {
   const expenses = rows.filter((row) => row.type === 'expense')
+  const [categoryFilter, setCategoryFilter] = useState('all')
+
+  const categories = useMemo(() => {
+    const map = new Map()
+    for (const row of expenses) {
+      const label = categoryLabel(row)
+      const current = map.get(label) || { label, count: 0, total: 0 }
+      current.count += 1
+      current.total += row.amount
+      map.set(label, current)
+    }
+    return [...map.values()].sort((a, b) => b.total - a.total)
+  }, [expenses])
+
+  useEffect(() => {
+    setCategoryFilter('all')
+  }, [rows])
+
+  const filtered = useMemo(() => {
+    if (categoryFilter === 'all') return expenses
+    return expenses.filter((row) => categoryLabel(row) === categoryFilter)
+  }, [expenses, categoryFilter])
 
   return (
     <section className="panel ledger">
@@ -26,8 +54,19 @@ export function Ledger({ rows, onDelete }) {
           <p className="eyebrow">Ledger</p>
           <h2>Cycle transactions</h2>
         </div>
-        <span className="pill">{expenses.length} rows</span>
+        <span className="pill">
+          {filtered.length}
+          {categoryFilter !== 'all' ? ` / ${expenses.length}` : ''} rows
+        </span>
       </div>
+
+      <CategoryFilter
+        items={categories}
+        value={categoryFilter}
+        onChange={setCategoryFilter}
+        allCount={expenses.length}
+      />
+
       <div className="table-wrap">
         <table>
           <thead>
@@ -42,19 +81,21 @@ export function Ledger({ rows, onDelete }) {
             </tr>
           </thead>
           <tbody>
-            {expenses.length === 0 ? (
+            {filtered.length === 0 ? (
               <tr>
                 <td colSpan={7} className="empty-row">
-                  No transactions in this statement cycle.
+                  {categoryFilter === 'all'
+                    ? 'No transactions in this statement cycle.'
+                    : `No ${categoryFilter} spends in this cycle.`}
                 </td>
               </tr>
             ) : (
-              expenses.map((row) => (
+              filtered.map((row) => (
                 <tr key={row.id}>
                   <td data-label="Date">{formatDate(row.date)}</td>
                   <td data-label="Card">{row.cardName}</td>
                   <td data-label="Category">
-                    <span className="cat-chip">{row.sheetLabel || row.category}</span>
+                    <span className="cat-chip">{categoryLabel(row)}</span>
                   </td>
                   <td className="note" data-label="Note">{row.note || '—'}</td>
                   <td className="amount cashback" data-label="Cashback">{inr(claimFor(rows, row))}</td>

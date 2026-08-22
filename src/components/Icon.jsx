@@ -61,6 +61,12 @@ export function Icon({ name, size = 18 }) {
           <path d="M8 3v4M16 3v4M4 10h16" />
         </svg>
       )
+    case 'filter':
+      return (
+        <svg {...common}>
+          <path d="M4 6h16M7 12h10M10 18h4" />
+        </svg>
+      )
     case 'card':
       return (
         <svg {...common}>

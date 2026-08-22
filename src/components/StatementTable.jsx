@@ -1,7 +1,38 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Icon } from './Icon.jsx'
+import { CategoryFilter } from './CategoryFilter.jsx'
 import { brandOf, cycleLabel, displayCardName, inr, statementRows } from '../lib/format.js'
 
 export function StatementTable({ card, cycle, transactions }) {
+  const [categoryFilter, setCategoryFilter] = useState('all')
+
+  const { rows, claim, amount } = useMemo(() => {
+    if (!card || !cycle) return { rows: [], claim: 0, amount: 0 }
+    return statementRows(card, cycle, transactions)
+  }, [card, cycle, transactions])
+
+  const categories = useMemo(
+    () => [...rows]
+      .map((row) => ({ label: row.category, total: row.amount }))
+      .sort((a, b) => b.total - a.total),
+    [rows],
+  )
+
+  useEffect(() => {
+    setCategoryFilter('all')
+  }, [card?.id, cycle?.start, cycle?.end])
+
+  const filteredRows = useMemo(() => {
+    if (categoryFilter === 'all') return rows
+    return rows.filter((row) => row.category === categoryFilter)
+  }, [rows, categoryFilter])
+
+  const filteredClaim = filteredRows.reduce((sum, row) => sum + row.claim, 0)
+  const filteredAmount = filteredRows.reduce((sum, row) => sum + row.amount, 0)
+  const showFiltered = categoryFilter !== 'all'
+  const displayClaim = showFiltered ? filteredClaim : claim
+  const displayAmount = showFiltered ? filteredAmount : amount
+
   if (!card || !cycle) {
     return (
       <section className="panel">
@@ -10,7 +41,6 @@ export function StatementTable({ card, cycle, transactions }) {
     )
   }
 
-  const { rows, claim, amount } = statementRows(card, cycle, transactions)
   const tone = brandOf(card)
 
   return (
@@ -29,45 +59,63 @@ export function StatementTable({ card, cycle, transactions }) {
         <div className="sheet-stats">
           <div className="sheet-stat cash">
             <p className="eyebrow">Cashback</p>
-            <b>{inr(claim)}</b>
+            <b>{inr(displayClaim)}</b>
           </div>
           <div className="sheet-stat">
             <p className="eyebrow">Spend</p>
-            <b>{inr(amount)}</b>
+            <b>{inr(displayAmount)}</b>
           </div>
         </div>
       </header>
+
+      <CategoryFilter
+        items={categories}
+        value={categoryFilter}
+        onChange={setCategoryFilter}
+        allCount={rows.length}
+      />
+
       <div className="sheet-scroll">
         <div className="sheet-table" role="table">
-        <div className="sheet-cols" role="row">
-          <span role="columnheader">Cashback</span>
-          <span role="columnheader">Category</span>
-          <span role="columnheader">Total Amount</span>
-        </div>
-        {rows.length === 0 ? (
-          <div className="sheet-empty">
-            <span className="sheet-empty-icon">
-              <Icon name="spark" size={18} />
-            </span>
-            <strong>No spends in this cycle</strong>
-            <p>Add a transaction and it will show up here by category.</p>
+          <div className="sheet-cols" role="row">
+            <span role="columnheader">Cashback</span>
+            <span role="columnheader">Category</span>
+            <span role="columnheader">Total Amount</span>
           </div>
-        ) : (
-          rows.map((row) => (
-            <div className="sheet-row" role="row" key={row.category}>
-              <span data-label="Cashback">{inr(row.claim)}</span>
-              <span data-label="Category">
-                <span className="sheet-cat">{row.category}</span>
+          {rows.length === 0 ? (
+            <div className="sheet-empty">
+              <span className="sheet-empty-icon">
+                <Icon name="spark" size={18} />
               </span>
-              <span data-label="Total Amount">{inr(row.amount)}</span>
+              <strong>No spends in this cycle</strong>
+              <p>Add a transaction and it will show up here by category.</p>
             </div>
-          ))
-        )}
-        <div className="sheet-row total" role="row">
-          <span data-label="Cashback">{inr(claim)}</span>
-          <span data-label="Category">Total</span>
-          <span data-label="Total Amount">{inr(amount)}</span>
-        </div>
+          ) : filteredRows.length === 0 ? (
+            <div className="sheet-empty">
+              <span className="sheet-empty-icon">
+                <Icon name="filter" size={18} />
+              </span>
+              <strong>No matching category</strong>
+              <p>Try another filter or clear to see all spends.</p>
+            </div>
+          ) : (
+            filteredRows.map((row) => (
+              <div className="sheet-row" role="row" key={row.category}>
+                <span data-label="Cashback">{inr(row.claim)}</span>
+                <span data-label="Category">
+                  <span className="sheet-cat">{row.category}</span>
+                </span>
+                <span data-label="Total Amount">{inr(row.amount)}</span>
+              </div>
+            ))
+          )}
+          {filteredRows.length > 0 && (
+            <div className="sheet-row total" role="row">
+              <span data-label="Cashback">{inr(displayClaim)}</span>
+              <span data-label="Category">{showFiltered ? 'Filtered total' : 'Total'}</span>
+              <span data-label="Total Amount">{inr(displayAmount)}</span>
+            </div>
+          )}
         </div>
       </div>
     </section>
