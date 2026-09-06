@@ -52,11 +52,16 @@ export function applyDataProfiles(data) {
   let dirty = false
   const cards = (data.cards || []).map((card) => {
     const incoming = profileFrom(card)
-    if (incoming && (!all[card.id] || all[card.id].productId !== incoming.productId)) {
+    const stored = all[card.id]
+    // Drop a stored profile whose productId no longer exists in the catalog
+    // (e.g. left over from before a product rename) so stale localStorage
+    // can't force a card back to the generic zero-cashback categories.
+    const storedValid = stored && getProduct(stored.productId)
+    if (incoming && (!storedValid || stored.productId !== incoming.productId)) {
       all[card.id] = incoming
       dirty = true
     }
-    const profile = all[card.id] || incoming
+    const profile = (getProduct(all[card.id]?.productId) ? all[card.id] : null) || incoming
     if (!profile?.productId) return card
     return {
       ...card,
