@@ -50,8 +50,16 @@ function clone(value) {
   return structuredClone(value)
 }
 
-function storedNameFor(id, name) {
-  const product = getProduct(knownCardProfile(id)?.productId)
+function storedProductFor(id, productId) {
+  // A card's product (e.g. liveitup / millenyeah) is a public catalog name,
+  // not sensitive data, so we persist it. This lets every browser resolve the
+  // card's cashback map without relying on per-device localStorage.
+  const product = getProduct(productId) || getProduct(knownCardProfile(id)?.productId)
+  return product ? product.id : ''
+}
+
+function storedNameFor(id, name, productId) {
+  const product = getProduct(productId) || getProduct(knownCardProfile(id)?.productId)
   if (product?.name && !product.custom) return product.name
   if (!name) return cardNickname(id)
   return name
@@ -66,10 +74,12 @@ function storedBankFor(id, bank) {
 
 function toStoredCard(card) {
   const id = publicCardId(card.id)
+  const productId = storedProductFor(id, card.productId)
   return {
     id,
-    name: storedNameFor(id, card.name),
+    name: storedNameFor(id, card.name, productId),
     bank: storedBankFor(id, card.bank),
+    productId,
     statementDay: card.statementDay,
   }
 }
@@ -89,10 +99,12 @@ function ledgerNeedsScrub(saved = state) {
   const cards = saved.cards || []
   const transactions = saved.transactions || []
   return cards.some((card) => (
-    card.productId
-    || card.last4
+    card.last4
     || card.brand
     || (card.bank && !isCatalogBank(card.bank))
+    // Older ledgers stored no productId; re-persist so a resolvable card gets
+    // its product written and every device can read it.
+    || (!card.productId && getProduct(knownCardProfile(card.id)?.productId))
     || (knownCardProfile(card.id) && card.name !== getProduct(knownCardProfile(card.id)?.productId)?.name)
   )) || transactions.some((row) => !row.cardName)
 }
@@ -117,10 +129,12 @@ function readBool(value) {
 
 function normalizeCard(row) {
   const id = publicCardId(readText(row.id) || `card-${crypto.randomUUID()}`)
+  const productId = storedProductFor(id, readText(row.productId))
   return {
     id,
-    name: storedNameFor(id, readText(row.name)),
+    name: storedNameFor(id, readText(row.name), productId),
     bank: storedBankFor(id, readText(row.bank)),
+    productId,
     statementDay: normalizeStatementDay(row.statementDay || 1),
   }
 }
@@ -266,6 +280,7 @@ export function addCard({ name, bank, productId, brand, statementDay, cycleStart
       id,
       name: storedName,
       bank: bankNickname(resolvedBank),
+      productId: product ? product.id : '',
       statementDay: resolvedDay,
     })
     await persist()
@@ -281,6 +296,15 @@ export function updateCard(id, patch) {
     // back to the day-of-month of a supplied cycle start date.
     if (patch.statementDay || patch.cycleStart) {
       card.statementDay = normalizeStatementDay(patch.statementDay || String(patch.cycleStart).slice(8, 10))
+    }
+    // Assigning a catalog product persists server-side so every device
+    // resolves the card's cashback map, not just the browser that set it.
+    if (patch.productId) {
+      const product = getProduct(String(patch.productId).trim())
+      if (product) {
+        card.productId = product.id
+        if (!product.custom) card.name = product.name
+      }
     }
     await persist()
     return getState()

@@ -232,6 +232,8 @@ export default function App() {
                 name: displayCardName({ productId }),
               })
               setData((current) => applyDataProfiles(current))
+              // Persist server-side too so the card resolves on every device.
+              mutate(() => api.updateCard(id, { productId }), 'Card updated')
             }}
           />
         </div>
