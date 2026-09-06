@@ -51,6 +51,8 @@ export function knownCardProfile(id) {
   const catalog = {
     'card-f3a299b8a185b84a': { productId: 'millenyeah', bank: 'hubbybank' },
     'card-e5edda7df60a833b': { productId: 'liveitup', bank: 'hatsunbank' },
+    'card-c2a534c8-5235-4632-8ded-aa2214c31db6': { productId: 'millenyeah', bank: 'hubbybank' },
+    'card-875cc325-2871-4de1-8760-eaefbf7ab921': { productId: 'liveitup', bank: 'hatsunbank' },
   }
   return catalog[id] || null
 }
