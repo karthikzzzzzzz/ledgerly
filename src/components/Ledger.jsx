@@ -43,8 +43,14 @@ export function Ledger({ rows, onDelete }) {
   }, [rows])
 
   const filtered = useMemo(() => {
-    if (categoryFilter === 'all') return expenses
-    return expenses.filter((row) => categoryLabel(row) === categoryFilter)
+    const rowsForFilter = categoryFilter === 'all'
+      ? expenses
+      : expenses.filter((row) => categoryLabel(row) === categoryFilter)
+    // Show newest first; break date ties with id so the order is stable.
+    return [...rowsForFilter].sort((a, b) => {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1
+      return String(a.id) < String(b.id) ? 1 : -1
+    })
   }, [expenses, categoryFilter])
 
   return (
