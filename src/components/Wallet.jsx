@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Icon } from './Icon.jsx'
-import { CycleDateFields, SelectField, TextField } from './Field.jsx'
+import { CycleDateFields, DateField, SelectField, TextField } from './Field.jsx'
 import { BANKS, brandOf, bankSelectOptions, cycleLabel, cycleContaining, displayBankName, displayProductName, getProduct, productSelectOptions, productsForBank, todayISO } from '../lib/format.js'
 import { isCatalogBank } from '../../shared/nicknames.js'
 
@@ -167,16 +167,19 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy
                   onSubmit={async (event) => {
                     event.preventDefault()
                     const start = event.target.elements.start.value
-                    const end = event.target.elements.end.value
-                    await onUpdate(card.id, { cycleStart: start, cycleEnd: end, statementDay: Number(start.slice(8, 10)) })
+                    if (!start) return
+                    // The cycle is derived from the statement day; the month/year
+                    // of the picked date only fixes which day of the month starts
+                    // each cycle.
+                    await onUpdate(card.id, { statementDay: Number(start.slice(8, 10)) })
                     setEditingId('')
                   }}
                 >
-                  <CycleDateFields
-                    startName="start"
-                    endName="end"
-                    startDefault={cycle.start}
-                    endDefault={cycle.end}
+                  <DateField
+                    label="Cycle start day"
+                    name="start"
+                    defaultValue={cycle.start}
+                    required
                   />
                   <button className="btn primary tiny" type="submit" disabled={busy}>Update cycle</button>
                 </form>

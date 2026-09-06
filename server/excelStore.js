@@ -254,6 +254,14 @@ export function addCard({ name, bank, productId, brand, statementDay, cycleStart
       throw Object.assign(new Error('That card is already in your wallet'), { status: 409 })
     }
 
+    // A non-custom catalog product maps 1:1 to a stored name, so two of them
+    // would be indistinguishable in the wallet, the card picker and the
+    // per-card breakdown. Block the duplicate.
+    if (product && !product.custom
+      && state.cards.some((card) => card.name.toLowerCase() === storedName.toLowerCase())) {
+      throw Object.assign(new Error('That card is already in your wallet'), { status: 409 })
+    }
+
     state.cards.push({
       id,
       name: storedName,
@@ -269,6 +277,8 @@ export function updateCard(id, patch) {
   return serialize(async () => {
     const card = state.cards.find((item) => item.id === id || publicCardId(item.id) === id)
     if (!card) throw Object.assign(new Error('Card not found'), { status: 404 })
+    // Cycles are derived from the statement day; accept an explicit day or fall
+    // back to the day-of-month of a supplied cycle start date.
     if (patch.statementDay || patch.cycleStart) {
       card.statementDay = normalizeStatementDay(patch.statementDay || String(patch.cycleStart).slice(8, 10))
     }

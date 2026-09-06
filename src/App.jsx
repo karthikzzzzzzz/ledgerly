@@ -82,8 +82,9 @@ export default function App() {
 
   const byCard = Object.values(
     expenses.reduce((acc, row) => {
-      acc[row.cardName] = acc[row.cardName] || { label: row.cardName, value: 0 }
-      acc[row.cardName].value += row.amount
+      const key = row.cardId || row.cardName
+      acc[key] = acc[key] || { label: row.cardName, value: 0 }
+      acc[key].value += row.amount
       return acc
     }, {}),
   ).sort((a, b) => b.value - a.value)
