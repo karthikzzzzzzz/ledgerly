@@ -18,20 +18,26 @@ export function todayISO() {
   return toISO(now.getFullYear(), now.getMonth() + 1, now.getDate())
 }
 
+function daysInMonth(year, month) {
+  return new Date(year, month, 0).getDate()
+}
+
+function clampDayToMonth(year, month, day) {
+  return Math.min(day, daysInMonth(year, month))
+}
+
 function addMonthsClamped(year, month, day, delta) {
-  const safeDay = Math.min(Math.max(Number(day) || 1, 1), 28)
-  const date = new Date(year, month - 1 + delta, safeDay)
-  return {
-    year: date.getFullYear(),
-    month: date.getMonth() + 1,
-    day: date.getDate(),
-  }
+  const date = new Date(year, month - 1 + delta, 1)
+  const targetYear = date.getFullYear()
+  const targetMonth = date.getMonth() + 1
+  const safeDay = clampDayToMonth(targetYear, targetMonth, Math.max(Number(day) || 1, 1))
+  return { year: targetYear, month: targetMonth, day: safeDay }
 }
 
 export function normalizeStatementDay(value) {
   const day = Number(value)
   if (!Number.isFinite(day)) return 1
-  return Math.min(28, Math.max(1, Math.round(day)))
+  return Math.min(31, Math.max(1, Math.round(day)))
 }
 
 export function cycleContaining(statementDay, iso = todayISO()) {
@@ -39,8 +45,10 @@ export function cycleContaining(statementDay, iso = todayISO()) {
   const { year, month, day: current } = parseISO(iso)
   if (!year) return cycleContaining(day, todayISO())
 
-  if (current >= day) {
-    const start = toISO(year, month, day)
+  const effectiveDay = clampDayToMonth(year, month, day)
+
+  if (current >= effectiveDay) {
+    const start = toISO(year, month, effectiveDay)
     const endParts = addMonthsClamped(year, month, day, 1)
     return { start, end: toISO(endParts.year, endParts.month, endParts.day), statementDay: day }
   }
@@ -48,7 +56,7 @@ export function cycleContaining(statementDay, iso = todayISO()) {
   const startParts = addMonthsClamped(year, month, day, -1)
   return {
     start: toISO(startParts.year, startParts.month, startParts.day),
-    end: toISO(year, month, day),
+    end: toISO(year, month, effectiveDay),
     statementDay: day,
   }
 }
