@@ -3,7 +3,7 @@ import { Icon } from './Icon.jsx'
 import { CategoryFilter } from './CategoryFilter.jsx'
 import { brandOf, cycleLabel, displayCardName, inr, statementRows } from '../lib/format.js'
 
-export function StatementTable({ card, cycle, transactions }) {
+export function StatementTable({ card, cycle, transactions, accelerated }) {
   const [categoryFilter, setCategoryFilter] = useState('all')
 
   const { rows, claim, amount } = useMemo(() => {
@@ -61,6 +61,12 @@ export function StatementTable({ card, cycle, transactions }) {
             <p className="eyebrow">Cashback</p>
             <b>{inr(displayClaim)}</b>
           </div>
+          {accelerated && (
+            <div className="sheet-stat cash">
+              <p className="eyebrow">{accelerated.rateLabel} cashback</p>
+              <b>{inr(accelerated.earned)} / {inr(accelerated.cap)}</b>
+            </div>
+          )}
           <div className="sheet-stat">
             <p className="eyebrow">Spend</p>
             <b>{inr(displayAmount)}</b>

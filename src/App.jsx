@@ -18,8 +18,11 @@ import {
   cycleLabel,
   displayBankName,
   displayCardName,
+  acceleratedCapProgress,
+  earnedByBucket,
   getProduct,
   inCycle,
+  percentLabel,
   shiftCycle,
   todayISO,
 } from './lib/format.js'
@@ -70,6 +73,12 @@ export default function App() {
   const rewards = cycleRows.filter((row) => row.type === 'cashback')
   const spend = expenses.reduce((sum, row) => sum + row.amount, 0)
   const cashback = rewards.reduce((sum, row) => sum + row.amount, 0)
+  const accelerated = card && cycle
+    ? acceleratedCapProgress(getProduct(card.productId), earnedByBucket(data.transactions, card.id, cycle.start, cycle.end))
+    : null
+  const acceleratedKpi = accelerated
+    ? { ...accelerated, rateLabel: percentLabel(accelerated.rate) }
+    : null
 
   const byCategory = Object.values(
     expenses.reduce((acc, row) => {
@@ -213,12 +222,13 @@ export default function App() {
 
         {error && <p className="banner">{error}</p>}
 
-        <KpiGrid spend={spend} cashback={cashback} count={expenses.length} />
+        <KpiGrid spend={spend} cashback={cashback} count={expenses.length} accelerated={acceleratedKpi} />
 
         <div className="layout-split">
-          <StatementTable card={card} cycle={cycle} transactions={data.transactions} />
+          <StatementTable card={card} cycle={cycle} transactions={data.transactions} accelerated={acceleratedKpi} />
           <Wallet
             cards={data.cards}
+            transactions={data.transactions}
             busy={busy}
             onAdd={(payload) => mutate(() => api.addCard(payload), 'Card saved')}
             onUpdate={(id, payload) => mutate(() => api.updateCard(id, payload), 'Statement cycle updated')}

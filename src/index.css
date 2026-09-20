@@ -310,7 +310,7 @@ input:focus-visible {
 }
 
 .kpi-grid {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
   margin-bottom: 16px;
 }
 
@@ -474,11 +474,22 @@ input:focus-visible {
 }
 
 .plastic-pan,
-.choice.plastic span:last-child {
+.choice.plastic span:nth-of-type(2) {
   margin-top: 8px;
   font-family: var(--mono);
   font-size: 13px;
   color: #9aa3b8;
+}
+
+.plastic-cashback {
+  margin: 6px 0 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #6ee7b7;
+}
+
+.plastic-cashback.total {
+  color: #cfd6e6;
 }
 
 .details-form {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Icon } from './Icon.jsx'
 import { CycleDateFields, DateField, SelectField, TextField } from './Field.jsx'
-import { BANKS, brandOf, bankSelectOptions, cycleLabel, cycleContaining, displayBankName, displayProductName, getProduct, productSelectOptions, productsForBank, todayISO } from '../lib/format.js'
+import { BANKS, acceleratedCapProgress, brandOf, bankSelectOptions, cycleLabel, cycleContaining, displayBankName, displayProductName, earnedByBucket, getProduct, inr, percentLabel, productSelectOptions, productsForBank, todayISO, totalEarned } from '../lib/format.js'
 import { isCatalogBank } from '../../shared/nicknames.js'
 
 function unusedCardStart(cards) {
@@ -18,7 +18,7 @@ function unusedCardStart(cards) {
   return { bank: 'hubbybank', productId: 'millenyeah', cycleStart: cycle.start, cycleEnd: cycle.end }
 }
 
-export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy }) {
+export function Wallet({ cards, transactions = [], onAdd, onUpdate, onDelete, onAssignProduct, busy }) {
   const initial = unusedCardStart(cards)
   const [open, setOpen] = useState(false)
   const [bank, setBank] = useState(initial.bank)
@@ -131,6 +131,8 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy
             ...productSelectOptions('hubbybank'),
             ...productSelectOptions('hatsunbank'),
           ]).map(({ hint, ...option }) => option)
+          const earned = earnedByBucket(transactions, card.id, cycle.start, cycle.end)
+          const cap = acceleratedCapProgress(item, earned)
           return (
             <article key={card.id} className={`plastic ${tone}`}>
               <div className="plastic-top">
@@ -149,6 +151,12 @@ export function Wallet({ cards, onAdd, onUpdate, onDelete, onAssignProduct, busy
               <p className="plastic-bank">{displayBankName(card.bank)}</p>
               <p className="plastic-product">{item ? displayProductName(item) : (card.name || 'Credit card')}</p>
               <p className="plastic-pan">Cycle {cycleLabel(cycle)}</p>
+              <p className="plastic-cashback total">Total cashback {inr(totalEarned(earned))}</p>
+              {cap && (
+                <p className="plastic-cashback">
+                  {percentLabel(cap.rate)} cashback {inr(cap.earned)} / {inr(cap.cap)}
+                </p>
+              )}
               {!item && onAssignProduct && (
                 <SelectField
                   label="Credit card"

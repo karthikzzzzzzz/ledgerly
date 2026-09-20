@@ -21,7 +21,7 @@ const CARD_PRODUCTS = [
     custom: false,
     calendarMonth: true,
     blurb: '5% on 10 partner brands, 1% on other eligible spends.',
-    acceleratedCap: 1000,
+    acceleratedCap: 1500,
     baseCap: 1000,
     categories: [
       { id: 'amazon', name: 'Amazon', rate: 0.05, bucket: 'accelerated', group: '5% millenyeah partners' },
@@ -172,6 +172,22 @@ function capFor(product, bucket) {
   if (bucket === 'accelerated') return product.acceleratedCap
   if (bucket === 'base') return product.baseCap
   return null
+}
+
+export function acceleratedCapProgress(product, earned = {}) {
+  const cap = product?.acceleratedCap
+  if (!cap) return null
+  const category = (product.categories || []).find((item) => item.bucket === 'accelerated' && item.rate)
+  if (!category) return null
+  return {
+    rate: category.rate,
+    earned: Number((Number(earned.accelerated || 0)).toFixed(2)),
+    cap,
+  }
+}
+
+export function totalEarned(earned = {}) {
+  return Number(Object.values(earned).reduce((sum, value) => sum + Number(value || 0), 0).toFixed(2))
 }
 
 export function earnedByBucket(transactions, cardId, start, end) {

@@ -12,7 +12,9 @@ import {
   displayCardName,
   displayProductName,
   earnedByBucket,
+  acceleratedCapProgress,
   getProduct,
+  totalEarned,
   groupCategories,
   inr,
   percentLabel,
@@ -175,6 +177,9 @@ export function TransactionWizard({
             <div className="choice-grid cards">
               {cards.map((item) => {
                 const itemProduct = getProduct(item.productId)
+                const itemCycle = cycleContaining(item.statementDay || 1, todayISO())
+                const earned = earnedByBucket(transactions, item.id, itemCycle.start, itemCycle.end)
+                const cap = acceleratedCapProgress(itemProduct, earned)
                 return (
                   <button
                     key={item.id}
@@ -190,7 +195,13 @@ export function TransactionWizard({
                     </span>
                     <small>{displayBankName(item.bank)}</small>
                     <strong>{itemProduct ? displayProductName(itemProduct) : (item.name || 'Credit card')}</strong>
-                    <span>{cycleLabel(cycleContaining(item.statementDay || 1, todayISO()))}</span>
+                    <span>{cycleLabel(itemCycle)}</span>
+                    <span className="plastic-cashback total">Total cashback {inr(totalEarned(earned))}</span>
+                    {cap && (
+                      <span className="plastic-cashback">
+                        {percentLabel(cap.rate)} cashback {inr(cap.earned)} / {inr(cap.cap)}
+                      </span>
+                    )}
                   </button>
                 )
               })}

@@ -10,7 +10,9 @@ export {
   percentLabel,
   groupCategories,
   categoriesForCard,
+  acceleratedCapProgress,
   earnedByBucket,
+  totalEarned,
   quoteCashback,
 } from '../../shared/cardCatalog.js'
 
