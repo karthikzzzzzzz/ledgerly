@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Icon } from './Icon.jsx'
 import { CycleDateFields, DateField, SelectField, TextField } from './Field.jsx'
-import { BANKS, acceleratedCapProgress, brandOf, bankSelectOptions, cycleLabel, cycleContaining, displayBankName, displayProductName, earnedByBucket, getProduct, inr, percentLabel, productSelectOptions, productsForBank, todayISO, totalEarned } from '../lib/format.js'
+import { CustomCategoryFields, categoriesFromRows, emptyCategoryRow } from './CustomCategoryFields.jsx'
+import { BANKS, acceleratedCapProgress, brandOf, bankSelectOptions, cycleLabel, cycleContaining, displayBankName, displayCardName, displayProductName, earnedByBucket, getProduct, inr, percentLabel, productSelectOptions, productsForBank, todayISO, totalEarned } from '../lib/format.js'
 import { isCatalogBank } from '../../shared/nicknames.js'
 
 function unusedCardStart(cards) {
@@ -24,6 +25,8 @@ export function Wallet({ cards, transactions = [], onAdd, onUpdate, onDelete, on
   const [bank, setBank] = useState(initial.bank)
   const [productId, setProductId] = useState(initial.productId)
   const [name, setName] = useState('')
+  const [bankName, setBankName] = useState('')
+  const [categoryRows, setCategoryRows] = useState([emptyCategoryRow()])
   const [cycleStart, setCycleStart] = useState(initial.cycleStart)
   const [cycleEnd, setCycleEnd] = useState(initial.cycleEnd)
   const [error, setError] = useState('')
@@ -36,6 +39,8 @@ export function Wallet({ cards, transactions = [], onAdd, onUpdate, onDelete, on
     setBank(next)
     const first = productsForBank(next)[0]
     setProductId(first?.id || 'wildcard')
+    setBankName('')
+    setCategoryRows([emptyCategoryRow()])
     const day = BANKS.find((item) => item.id === next)?.cycleDay || 1
     const cycle = cycleContaining(day, todayISO())
     setCycleStart(cycle.start)
@@ -47,6 +52,8 @@ export function Wallet({ cards, transactions = [], onAdd, onUpdate, onDelete, on
     setBank(start.bank)
     setProductId(start.productId)
     setName('')
+    setBankName('')
+    setCategoryRows([emptyCategoryRow()])
     setCycleStart(start.cycleStart)
     setCycleEnd(start.cycleEnd)
     setError('')
@@ -57,18 +64,34 @@ export function Wallet({ cards, transactions = [], onAdd, onUpdate, onDelete, on
     event.preventDefault()
     setError('')
     try {
-      await onAdd({
+      const payload = {
         bank,
         productId,
         name: name.trim(),
         cycleStart,
         cycleEnd,
         statementDay: Number(cycleStart.slice(8, 10)),
-      })
+      }
+      if (product?.custom) {
+        payload.bankName = bankName.trim()
+        payload.categories = categoriesFromRows(categoryRows)
+      }
+      await onAdd(payload)
       setOpen(false)
       setName('')
+      setBankName('')
+      setCategoryRows([emptyCategoryRow()])
     } catch (err) {
       setError(err.message)
+    }
+  }
+
+  async function remove(card) {
+    if (!window.confirm(`Delete ${displayCardName(card)} from your wallet?`)) return
+    try {
+      await onDelete(card.id)
+    } catch {
+      // The app banner shows the error (for example, when transactions still use this card).
     }
   }
 
@@ -99,16 +122,25 @@ export function Wallet({ cards, transactions = [], onAdd, onUpdate, onDelete, on
             options={productOptions}
             onChange={setProductId}
           />
-          {error && <p className="form-error">{error}</p>}
           {product?.custom && (
-            <TextField
-              label="Card nickname"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="e.g. Axis Ace"
-              required
-            />
+            <>
+              <TextField
+                label="Card nickname"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="e.g. Axis Ace"
+                required
+              />
+              <TextField
+                label="Bank name (optional)"
+                value={bankName}
+                onChange={(event) => setBankName(event.target.value)}
+                placeholder="e.g. Axis Bank"
+              />
+              <CustomCategoryFields rows={categoryRows} onChange={setCategoryRows} />
+            </>
           )}
+          {error && <p className="form-error">{error}</p>}
           <CycleDateFields
             start={cycleStart}
             end={cycleEnd}
@@ -143,13 +175,14 @@ export function Wallet({ cards, transactions = [], onAdd, onUpdate, onDelete, on
                   className="icon-btn"
                   type="button"
                   aria-label={`Remove ${card.name || 'card'}`}
-                  onClick={() => onDelete(card.id)}
+                  disabled={busy}
+                  onClick={() => remove(card)}
                 >
                   <Icon name="x" />
                 </button>
               </div>
-              <p className="plastic-bank">{displayBankName(card.bank)}</p>
-              <p className="plastic-product">{item ? displayProductName(item) : (card.name || 'Credit card')}</p>
+              <p className="plastic-bank">{displayBankName(card.bank, card)}</p>
+              <p className="plastic-product">{item && !item.custom ? displayProductName(item) : (card.name || 'Credit card')}</p>
               <p className="plastic-pan">Cycle {cycleLabel(cycle)}</p>
               <p className="plastic-cashback total">Total cashback {inr(totalEarned(earned))}</p>
               {cap && (

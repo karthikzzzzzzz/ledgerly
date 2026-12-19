@@ -194,7 +194,7 @@ export default function App() {
               options={data.cards.map((item) => ({
                 value: item.id,
                 label: displayCardName(item),
-                hint: displayBankName(item.bank),
+                hint: displayBankName(item.bank, item),
               }))}
               onChange={(next) => {
                 setCardId(next)

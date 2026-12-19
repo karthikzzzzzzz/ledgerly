@@ -92,12 +92,49 @@ const CARD_PRODUCTS = [
   },
 ]
 
+function slugify(text) {
+  return String(text || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'category'
+}
+
+// Custom cards keep their own cashback map. Rates are fractions (0.05 = 5%).
+export function normalizeCustomCategories(input) {
+  if (!Array.isArray(input)) return []
+  const seen = new Set()
+  const out = []
+  for (const row of input) {
+    const name = String(row?.name || '').trim()
+    if (!name) continue
+    const rate = Number(row?.rate)
+    if (!Number.isFinite(rate)) continue
+    let id = slugify(row?.id || name)
+    if (seen.has(id)) {
+      let suffix = 2
+      while (seen.has(`${id}-${suffix}`)) suffix += 1
+      id = `${id}-${suffix}`
+    }
+    seen.add(id)
+    out.push({
+      id,
+      name,
+      rate: Math.max(0, Math.min(1, rate)),
+      bucket: 'base',
+      group: String(row?.group || 'Your categories'),
+    })
+  }
+  return out
+}
+
 export function bankById(id) {
   return BANKS.find((bank) => bank.id === id) || BANKS[2]
 }
 
-export function displayBankName(bank) {
-  return bankById(bank).name
+export function displayBankName(bank, card) {
+  const custom = card && typeof card === 'object' ? String(card.bankName || '').trim() : ''
+  return custom || bankById(bank).name
 }
 
 export function bankSelectOptions() {
@@ -106,6 +143,17 @@ export function bankSelectOptions() {
 
 export function getProduct(id) {
   return CARD_PRODUCTS.find((product) => product.id === id) || null
+}
+
+export function productForCard(card) {
+  if (!card) return null
+  if (typeof card === 'string') return getProduct(card)
+  const base = getProduct(card.productId)
+  const custom = base?.custom ? normalizeCustomCategories(card.customCategories) : []
+  if (base && custom.length) {
+    return { ...base, categories: custom, blurb: 'Your own cashback rates.' }
+  }
+  return base
 }
 
 export function productsForBank(bankId) {
@@ -153,8 +201,10 @@ export function groupCategories(categories) {
 }
 
 export function categoriesForCard(card, extraCategories = []) {
-  const product = getProduct(card?.productId)
+  const product = productForCard(card)
   if (product && !product.custom) return product.categories
+  const custom = normalizeCustomCategories(card?.customCategories)
+  if (custom.length) return custom
   const extras = extraCategories
     .filter((item) => !GENERIC_ZERO.some((base) => base.name.toLowerCase() === item.name.toLowerCase()))
     .map((item) => ({
@@ -203,8 +253,10 @@ export function earnedByBucket(transactions, cardId, start, end) {
   return map
 }
 
-export function quoteCashback({ productId, categoryId, amount, earned = {} }) {
-  const product = getProduct(productId)
+export function quoteCashback({ productId, customCategories, categoryId, amount, earned = {} }) {
+  const base = getProduct(productId)
+  const custom = base?.custom ? normalizeCustomCategories(customCategories) : []
+  const product = base && custom.length ? { ...base, categories: custom } : base
   const category = product?.categories.find((item) => item.id === categoryId) || null
   if (!product || !category || !category.rate) {
     return {

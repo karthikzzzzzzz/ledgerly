@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Icon } from './Icon.jsx'
 import { CycleDateFields, SelectField, TextField } from './Field.jsx'
+import { CustomCategoryFields, categoriesFromRows, emptyCategoryRow } from './CustomCategoryFields.jsx'
 import {
   BANKS,
   bankSelectOptions,
   brandOf,
   categoriesForCard,
+  productForCard,
   cycleContaining,
   cycleLabel,
   displayBankName,
@@ -50,6 +52,8 @@ export function TransactionWizard({
   const [newBank, setNewBank] = useState('hubbybank')
   const [newProductId, setNewProductId] = useState('millenyeah')
   const [newName, setNewName] = useState('')
+  const [newBankName, setNewBankName] = useState('')
+  const [newCategoryRows, setNewCategoryRows] = useState([emptyCategoryRow()])
   const [cycleStart, setCycleStart] = useState(() => cycleContaining(22, todayISO()).start)
   const [cycleEnd, setCycleEnd] = useState(() => cycleContaining(22, todayISO()).end)
   const [sheetLabel, setSheetLabel] = useState('')
@@ -57,7 +61,7 @@ export function TransactionWizard({
 
   const path = ['card', 'category', 'details']
   const card = cards.find((item) => item.id === cardId)
-  const product = getProduct(card?.productId)
+  const product = productForCard(card)
   const spendCategories = categoriesForCard(card, categories)
   const grouped = groupCategories(spendCategories)
   const selectedCategory = spendCategories.find((item) => item.id === categoryId)
@@ -65,6 +69,7 @@ export function TransactionWizard({
   const earned = earnedByBucket(transactions, card?.id, window.start, window.end)
   const quote = quoteCashback({
     productId: card?.productId,
+    customCategories: card?.customCategories,
     categoryId,
     amount: Number(amount) || 0,
     earned,
@@ -76,8 +81,11 @@ export function TransactionWizard({
 
   const cardSubtitle = useMemo(() => {
     if (!product) return 'Pick a card. Categories and cashback will follow it.'
+    if (product.custom && product.categories !== undefined && card?.customCategories?.length) {
+      return 'Your own cashback rates on this card.'
+    }
     return product.blurb
-  }, [product])
+  }, [product, card])
 
   function goNext() {
     setError('')
@@ -126,14 +134,19 @@ export function TransactionWizard({
     setError('')
     try {
       const before = new Set(cards.map((item) => item.id))
-      const next = await onAddCard({
+      const payload = {
         bank: newBank,
         productId: newProductId,
         name: newName.trim(),
         cycleStart,
         cycleEnd,
         statementDay: Number(cycleStart.slice(8, 10)),
-      })
+      }
+      if (customProduct) {
+        payload.bankName = newBankName.trim()
+        payload.categories = categoriesFromRows(newCategoryRows)
+      }
+      const next = await onAddCard(payload)
       const created = next.cards.find((item) => !before.has(item.id)) || next.cards.at(-1)
       if (created) {
         setCardId(created.id)
@@ -141,6 +154,8 @@ export function TransactionWizard({
       }
       setNewCardOpen(false)
       setNewName('')
+      setNewBankName('')
+      setNewCategoryRows([emptyCategoryRow()])
     } catch (err) {
       setError(err.message)
     }
@@ -193,8 +208,8 @@ export function TransactionWizard({
                     <span className="chip">
                       <Icon name="chip" size={22} />
                     </span>
-                    <small>{displayBankName(item.bank)}</small>
-                    <strong>{itemProduct ? displayProductName(itemProduct) : (item.name || 'Credit card')}</strong>
+                    <small>{displayBankName(item.bank, item)}</small>
+                    <strong>{itemProduct && !itemProduct.custom ? displayProductName(itemProduct) : (item.name || 'Credit card')}</strong>
                     <span>{cycleLabel(itemCycle)}</span>
                     <span className="plastic-cashback total">Total cashback {inr(totalEarned(earned))}</span>
                     {cap && (
@@ -219,6 +234,8 @@ export function TransactionWizard({
                     setNewBank(next)
                     const first = productsForBank(next)[0]
                     setNewProductId(first?.id || 'wildcard')
+                    setNewBankName('')
+                    setNewCategoryRows([emptyCategoryRow()])
                     const day = BANKS.find((item) => item.id === next)?.cycleDay || 1
                     const cycle = cycleContaining(day, todayISO())
                     setCycleStart(cycle.start)
@@ -232,13 +249,22 @@ export function TransactionWizard({
                   onChange={setNewProductId}
                 />
                 {customProduct && (
-                  <TextField
-                    label="Card nickname"
-                    value={newName}
-                    onChange={(event) => setNewName(event.target.value)}
-                    placeholder="e.g. Axis Ace"
-                    required
-                  />
+                  <>
+                    <TextField
+                      label="Card nickname"
+                      value={newName}
+                      onChange={(event) => setNewName(event.target.value)}
+                      placeholder="e.g. Axis Ace"
+                      required
+                    />
+                    <TextField
+                      label="Bank name (optional)"
+                      value={newBankName}
+                      onChange={(event) => setNewBankName(event.target.value)}
+                      placeholder="e.g. Axis Bank"
+                    />
+                    <CustomCategoryFields rows={newCategoryRows} onChange={setNewCategoryRows} />
+                  </>
                 )}
                 <CycleDateFields
                   start={cycleStart}

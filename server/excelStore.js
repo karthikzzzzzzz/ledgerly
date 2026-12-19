@@ -4,6 +4,7 @@ import {
   getProduct,
   inferBank,
   inferProductId,
+  normalizeCustomCategories,
   percentLabel,
   quoteCashback,
 } from '../shared/cardCatalog.js'
@@ -75,12 +76,16 @@ function storedBankFor(id, bank) {
 function toStoredCard(card) {
   const id = publicCardId(card.id)
   const productId = storedProductFor(id, card.productId)
+  const bankName = String(card.bankName || '').trim()
+  const customCategories = normalizeCustomCategories(card.customCategories)
   return {
     id,
     name: storedNameFor(id, card.name, productId),
     bank: storedBankFor(id, card.bank),
+    ...(bankName ? { bankName } : {}),
     productId,
     statementDay: card.statementDay,
+    ...(customCategories.length ? { customCategories } : {}),
   }
 }
 
@@ -130,12 +135,16 @@ function readBool(value) {
 function normalizeCard(row) {
   const id = publicCardId(readText(row.id) || `card-${crypto.randomUUID()}`)
   const productId = storedProductFor(id, readText(row.productId))
+  const bankName = readText(row.bankName).trim()
+  const customCategories = normalizeCustomCategories(row.customCategories)
   return {
     id,
     name: storedNameFor(id, readText(row.name), productId),
     bank: storedBankFor(id, readText(row.bank)),
+    ...(bankName ? { bankName } : {}),
     productId,
     statementDay: normalizeStatementDay(row.statementDay || 1),
+    ...(customCategories.length ? { customCategories } : {}),
   }
 }
 
@@ -240,7 +249,7 @@ export async function refreshState() {
   return getState()
 }
 
-export function addCard({ name, bank, productId, brand, statementDay, cycleStart, cycleEnd }) {
+export function addCard({ name, bank, bankName, productId, brand, statementDay, cycleStart, cycleEnd, categories }) {
   return serialize(async () => {
     const resolvedBank = inferBank({ bank, brand, name, productId })
     const resolvedProduct = inferProductId({ name, productId })
@@ -250,6 +259,19 @@ export function addCard({ name, bank, productId, brand, statementDay, cycleStart
     if (product?.custom && !trimmed) {
       throw Object.assign(new Error('Card name is required'), { status: 400 })
     }
+
+    const inputCategories = Array.isArray(categories) ? categories : []
+    if (inputCategories.length && !product?.custom) {
+      throw Object.assign(new Error('Custom cashback categories are only for custom cards'), { status: 400 })
+    }
+    for (const row of inputCategories) {
+      if (!String(row?.name || '').trim()) continue
+      const rate = Number(row?.rate)
+      if (!Number.isFinite(rate) || rate < 0 || rate > 1) {
+        throw Object.assign(new Error('Enter a cashback rate between 0 and 100'), { status: 400 })
+      }
+    }
+    const customCategories = product?.custom ? normalizeCustomCategories(inputCategories) : []
 
     const dayFromDates = cycleStart ? Number(String(cycleStart).slice(8, 10)) : null
     const resolvedDay = normalizeStatementDay(
@@ -276,12 +298,15 @@ export function addCard({ name, bank, productId, brand, statementDay, cycleStart
       throw Object.assign(new Error('That card is already in your wallet'), { status: 409 })
     }
 
+    const trimmedBankName = String(bankName || '').trim()
     state.cards.push({
       id,
       name: storedName,
       bank: bankNickname(resolvedBank),
+      ...(trimmedBankName ? { bankName: trimmedBankName } : {}),
       productId: product ? product.id : '',
       statementDay: resolvedDay,
+      ...(customCategories.length ? { customCategories } : {}),
     })
     await persist()
     return getState()
@@ -330,11 +355,12 @@ export function addTransaction(payload) {
     const date = String(payload.date || new Date().toISOString().slice(0, 10)).slice(0, 10)
     const note = scrubSensitiveText(payload.note)
     const sheetLabel = String(payload.sheetLabel || payload.category || '').trim()
-    const productId = String(payload.productId || '').trim()
+    const productId = card.productId || String(payload.productId || '').trim()
     const working = { ...card, productId }
     const window = rewardWindow(working, date)
     const quote = quoteCashback({
       productId,
+      customCategories: card.customCategories,
       categoryId,
       amount,
       earned: earnedByBucket(state.transactions, card.id, window.start, window.end),

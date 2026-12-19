@@ -1,9 +1,9 @@
-import { displayCardName, getProduct, groupCategories, percentLabel } from '../lib/format.js'
+import { displayCardName, groupCategories, normalizeCustomCategories, percentLabel, productForCard } from '../lib/format.js'
 
 export function Categories({ cards }) {
   const programs = cards
-    .map((card) => ({ card, product: getProduct(card.productId) }))
-    .filter((item) => item.product && !item.product.custom)
+    .map((card) => ({ card, product: productForCard(card) }))
+    .filter((item) => item.product && (!item.product.custom || normalizeCustomCategories(item.card.customCategories).length))
 
   return (
     <section className="panel rewards-map">

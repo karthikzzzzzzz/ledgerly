@@ -1808,3 +1808,30 @@ td {
 .plastic .card-form.nested {
   margin-top: 12px;
 }
+
+.custom-cats {
+  display: grid;
+  gap: 10px;
+}
+
+.custom-cat-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.custom-cat-row .icon-btn {
+  margin-bottom: 2px;
+}
+
+.custom-cats .text-link {
+  margin-top: 0;
+  justify-self: start;
+}
+
+@media (max-width: 720px) {
+  .custom-cat-row {
+    grid-template-columns: 1fr 1fr auto;
+  }
+}

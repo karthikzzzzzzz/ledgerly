@@ -5,6 +5,8 @@ export {
   displayCardName,
   displayProductName,
   getProduct,
+  productForCard,
+  normalizeCustomCategories,
   productSelectOptions,
   productsForBank,
   percentLabel,
